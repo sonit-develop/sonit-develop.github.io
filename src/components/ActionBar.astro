@@ -1,0 +1,150 @@
+---
+interface Props {
+  contact: string | null;
+  vcardHref: string;
+}
+const { contact, vcardHref } = Astro.props;
+// 문의 버튼이 없으면 남은 두 버튼이 자리를 나눠 갖고 이름도 함께 보인다.
+const labelled = contact === null;
+const external = contact?.startsWith('http');
+---
+
+<div class:list={['bar', { labelled }]}>
+  {
+    contact && (
+      <a class="contact" href={contact} data-contact target={external ? '_blank' : undefined} rel={external ? 'noopener' : undefined}>
+        문의하기
+      </a>
+    )
+  }
+  <a class="tool" href={vcardHref} data-save aria-label="연락처 저장" title="연락처 저장">
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+      <circle cx="10" cy="8" r="3.5"></circle>
+      <path d="M3.5 19.5c.6-3.6 3.1-5.5 6.500-5.500 1.500 0 2.800.4 3.900 1.100M18 14.500v6M15 17.500h6"></path>
+    </svg>
+    {labelled && <span>연락처 저장</span>}
+  </a>
+  <button type="button" class="tool" data-share aria-label="공유" title="공유">
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+      <path d="M12 15V4M8 7.500 12 3.500l4 4M5 12.500v6A1.500 1.500 0 0 0 6.500 20h11a1.500 1.500 0 0 0 1.500-1.500v-6"></path>
+    </svg>
+    {labelled && <span>공유</span>}
+  </button>
+  <p class="status" data-share-status role="status"></p>
+</div>
+
+<script>
+  import { sharePage } from '../lib/share';
+
+  const button = document.querySelector<HTMLButtonElement>('[data-share]')!;
+  const status = document.querySelector<HTMLElement>('[data-share-status]')!;
+  const url = document.querySelector<HTMLLinkElement>('link[rel="canonical"]')!.href;
+  let timer: ReturnType<typeof setTimeout>;
+
+  button.addEventListener('click', async () => {
+    clearTimeout(timer);
+    // 직접 복사하라고 띄운 주소는 공유를 다시 누르면 닫힌다.
+    const wasOpen = status.textContent === url;
+    status.textContent = '';
+    if (wasOpen) return;
+    const result = await sharePage({ title: document.title, url }, navigator);
+    if (result === 'copied') {
+      status.textContent = '주소를 복사했습니다';
+      timer = setTimeout(() => (status.textContent = ''), 4000);
+    }
+    if (result === 'manual') status.textContent = url;
+  });
+</script>
+
+<style>
+  .bar {
+    position: fixed;
+    z-index: 5;
+    right: 14px;
+    bottom: calc(14px + env(safe-area-inset-bottom));
+    left: 14px;
+    display: flex;
+    gap: 6px;
+    max-width: 440px;
+    margin: 0 auto;
+    padding: 7px;
+    border-radius: 34px;
+    background: #111;
+    color: #fff;
+  }
+
+  .contact,
+  .tool {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 52px;
+    border-radius: 26px;
+    font-weight: 600;
+  }
+  .contact {
+    flex: 1;
+    background: #fff;
+    color: #111;
+    font-size: 17px;
+    font-weight: 700;
+  }
+  .tool {
+    width: 52px;
+  }
+  .labelled .tool {
+    flex: 1;
+    width: auto;
+  }
+  .tool:hover {
+    background: #ffffff26;
+  }
+  .bar :focus-visible {
+    outline-color: #a9b3ff;
+    outline-offset: -3px;
+  }
+
+  svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .status {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 8px);
+    left: 0;
+    padding: 12px 18px;
+    border-radius: 20px;
+    background: #111;
+    font-size: 15px;
+    text-align: center;
+    overflow-wrap: anywhere;
+    user-select: text;
+  }
+  .status:empty {
+    display: none;
+  }
+
+  @media (min-width: 1024px) {
+    .bar {
+      position: relative;
+      right: auto;
+      bottom: auto;
+      left: auto;
+      grid-column: 1;
+      grid-row: 2;
+      align-self: start;
+      width: 360px;
+      margin: 32px 0 0;
+    }
+    .status {
+      top: calc(100% + 8px);
+      bottom: auto;
+    }
+  }
+</style>

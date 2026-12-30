@@ -1,0 +1,13 @@
+node_modules
+dist
+.astro
+.superpowers
+.env*
+*.docx
+*.pdf
+.test-dist
+*.doc
+*.hwp
+*.hwpx
+# 내 컴퓨터에만 두는 설계 문서
+docs

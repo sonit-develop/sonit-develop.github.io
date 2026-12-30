@@ -1,0 +1,79 @@
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import jsQR from 'jsqr';
+import sharp from 'sharp';
+import { beforeAll, expect, test } from 'vitest';
+import { card } from '../src/config/card';
+import { contactLink } from '../src/lib/contact';
+
+// GitHub Pages의 /저장소이름/ 아래에 올라간 상태로 한 번 빌드해서 결과를 검사한다.
+const out = '.test-dist';
+let html = '';
+const decode = (s: string) =>
+  s.replace(/&(?:lt|#60);/g, '<').replace(/&(?:gt|#62);/g, '>').replace(/&(?:quot|#34);/g, '"').replace(/&#39;/g, "'").replace(/&(?:amp|#38);/g, '&');
+
+beforeAll(() => {
+  // Vitest가 넣는 BASE_URL이 섞이면 Astro의 주소 설정을 덮어쓴다.
+  const { BASE_URL: _, ...env } = process.env;
+  execFileSync(process.execPath, ['node_modules/astro/bin/astro.mjs', 'build', '--outDir', out], {
+    env: { ...env, NODE_ENV: 'production', SITE_ORIGIN: 'https://x.github.io', BASE_PATH: '/card' },
+    stdio: 'pipe',
+  });
+  html = readFileSync(`${out}/index.html`, 'utf8');
+}, 60_000);
+
+test('소개와 샘플 안내, 모든 업종이 보인다', () => {
+  const body = html.replace(/<script[\s\S]*?<\/script>/g, '');
+  expect(decode(html)).toContain(`>${card.tagline}</h1>`);
+  expect(html).toContain('가상의 가게로 만든 샘플 화면입니다');
+  expect(body.match(/data-phone/g)).toHaveLength(card.shops.length);
+  expect(body.match(/data-shop/g)).toHaveLength(card.shops.length);
+});
+
+test('설정에 값이 있을 때만 버튼과 검색 차단이 나타난다', () => {
+  expect(html.includes('data-contact')).toBe(contactLink(card) !== null);
+  expect(html.includes('data-portfolio')).toBe(card.portfolioUrl.trim() !== '');
+  expect(html.includes('content="noindex"')).toBe(card.draft);
+  expect(html.includes('임시 내용입니다')).toBe(card.draft);
+});
+
+test('이메일은 메일 프로그램이 없어도 볼 수 있게 화면에 적는다', () => {
+  const shown = html.match(/data-email[^>]*>([^<]*)</)?.[1] ?? '';
+  expect(shown).toBe(card.email.trim());
+});
+
+test('모든 파일 주소에 저장소 이름이 붙는다', () => {
+  expect(html).toContain('href="/card/contact.vcf"');
+  const paths = [...html.matchAll(/(?:src|href)="(\/[^"]+)"/g)].map((m) => m[1]);
+  expect(paths.length).toBeGreaterThan(4);
+  for (const p of paths) expect(p).toMatch(/^\/card\//);
+});
+
+test('사진과 글씨체를 외부에서 불러오지 않는다', () => {
+  expect(html).not.toMatch(/(src|srcset)="[^"]*https?:\/\//);
+  expect(html).not.toMatch(/<link[^>]+rel="stylesheet"[^>]+href="https?:\/\//);
+});
+
+test('QR을 찍으면 공개 주소가 나온다', async () => {
+  const svg = html.match(/data-qr[^>]*>\s*(<svg[\s\S]*?<\/svg>)/)![1];
+  const { data, info } = await sharp(Buffer.from(svg), { density: 300 })
+    .resize(400, 400)
+    .flatten({ background: '#fff' })
+    .extend({ top: 40, bottom: 40, left: 40, right: 40, background: '#fff' })
+    .ensureAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  expect(jsQR(new Uint8ClampedArray(data), info.width, info.height)?.data).toBe('https://x.github.io/card/');
+});
+
+test('연락처 파일에 공개 주소가 들어간다', () => {
+  expect(readFileSync(`${out}/contact.vcf`, 'utf8')).toContain('URL:https://x.github.io/card/\r\n');
+});
+
+test('링크를 붙이면 보이는 미리보기 정보가 있다', async () => {
+  expect(html).toContain('property="og:image" content="https://x.github.io/card/og.png"');
+  expect(html).toContain('property="og:url" content="https://x.github.io/card/"');
+  expect(decode(html)).toContain(`property="og:title" content="${card.name} | ${card.tagline}"`);
+  const { width, height } = await sharp(`${out}/og.png`).metadata();
+  expect([width, height]).toEqual([1200, 630]);
+});

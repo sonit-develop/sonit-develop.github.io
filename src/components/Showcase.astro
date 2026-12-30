@@ -1,0 +1,212 @@
+---
+import { Image } from 'astro:assets';
+import cafe from '../assets/shops/cafe.jpg';
+import flower from '../assets/shops/flower.jpg';
+import salon from '../assets/shops/salon.jpg';
+import studio from '../assets/shops/studio.jpg';
+import type { Shop } from '../config/card';
+import { slot } from '../lib/showcase';
+
+interface Props {
+  shops: Shop[];
+}
+const { shops } = Astro.props;
+const photos = { cafe, salon, flower, studio };
+---
+
+<section class="showcase" data-showcase aria-label="업종별 샘플">
+  <div class="stage">
+    {
+      shops.map((shop, i) => (
+        // 스크립트가 꺼져 있어도 첫 업종이 가운데 보인다.
+        <div class="phone" data-phone data-slot={slot(i, 0, shops.length)} aria-hidden={i === 0 ? 'false' : 'true'}>
+          <Image src={photos[shop.id]} alt="" widths={[260, 520, 760]} sizes="252px" loading="eager" />
+          <div class="screen">
+            <span class="shop-name">샘플 {shop.label}</span>
+            <strong>{shop.headline}</strong>
+            <span class="shop-button">{shop.button}</span>
+          </div>
+        </div>
+      ))
+    }
+  </div>
+  <div class="chips" role="group" aria-label="업종 고르기">
+    {
+      shops.map((shop, i) => (
+        <button type="button" data-shop data-tint={shop.tint} aria-pressed={i === 0 ? 'true' : 'false'}>
+          {shop.label}
+        </button>
+      ))
+    }
+  </div>
+  <p class="note">가상의 가게로 만든 샘플 화면입니다</p>
+</section>
+
+<script>
+  import { slot, startShowcase } from '../lib/showcase';
+
+  const root = document.querySelector('[data-showcase]')!;
+  const phones = [...root.querySelectorAll<HTMLElement>('[data-phone]')];
+  const buttons = [...root.querySelectorAll<HTMLButtonElement>('[data-shop]')];
+
+  const showcase = startShowcase({
+    count: phones.length,
+    reduced: matchMedia('(prefers-reduced-motion: reduce)').matches,
+    show(active) {
+      phones.forEach((phone, i) => {
+        phone.dataset.slot = String(slot(i, active, phones.length));
+        phone.setAttribute('aria-hidden', String(i !== active));
+      });
+      buttons.forEach((button, i) => button.setAttribute('aria-pressed', String(i === active)));
+      document.body.style.setProperty('--tint', buttons[active].dataset.tint!);
+    },
+  });
+
+  buttons.forEach((button, i) => button.addEventListener('click', () => showcase.pick(i)));
+</script>
+
+<style>
+  .stage {
+    --spread: 72%;
+    position: relative;
+    height: 478px;
+    margin: 26px -20px 0;
+  }
+
+  .phone {
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    width: 214px;
+    height: 452px;
+    margin-left: -107px;
+    border: 6px solid #111;
+    border-radius: 38px;
+    overflow: hidden;
+    background: #111;
+    color: #fff;
+    box-shadow: 0 24px 44px -18px #0006;
+    transition:
+      transform 0.7s cubic-bezier(0.22, 0.8, 0.25, 1),
+      opacity 0.5s;
+  }
+
+  .phone[data-slot='0'] {
+    z-index: 3;
+  }
+  .phone[data-slot='1'] {
+    z-index: 2;
+    transform: translateX(var(--spread)) scale(0.82);
+  }
+  .phone[data-slot='-1'] {
+    z-index: 2;
+    transform: translateX(calc(-1 * var(--spread))) scale(0.82);
+  }
+  .phone[data-slot='2'] {
+    z-index: 1;
+    transform: scale(0.6);
+    opacity: 0;
+  }
+
+  .phone img {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .phone::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(#0006, transparent 28%, transparent 45%, #000b);
+  }
+
+  .screen {
+    position: absolute;
+    z-index: 1;
+    inset: 20px 18px;
+    display: flex;
+    flex-direction: column;
+    transition: opacity 0.4s;
+  }
+  .phone:not([data-slot='0']) .screen {
+    opacity: 0;
+  }
+
+  .shop-name {
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  strong {
+    margin-top: auto;
+    font-size: 29px;
+    line-height: 1.2;
+    letter-spacing: -0.03em;
+    white-space: pre-line;
+  }
+
+  .shop-button {
+    margin-top: 16px;
+    padding: 10px;
+    border-radius: 22px;
+    background: #fff;
+    color: #111;
+    font-size: 14px;
+    font-weight: 600;
+    text-align: center;
+  }
+
+  .chips {
+    display: flex;
+    justify-content: center;
+    gap: 4px;
+  }
+  .chips button {
+    height: 44px;
+    padding: 0 16px;
+    border-radius: 22px;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .chips [aria-pressed='true'] {
+    background: #111;
+    color: #fff;
+  }
+
+  .note {
+    margin-top: 8px;
+    font-size: 14px;
+    text-align: center;
+  }
+
+  @media (min-width: 1024px) {
+    .showcase {
+      grid-column: 2;
+      grid-row: 1 / 3;
+      align-self: center;
+    }
+    .stage {
+      height: 552px;
+      margin: 0;
+    }
+    .phone {
+      width: 252px;
+      height: 532px;
+      margin-left: -126px;
+    }
+    strong {
+      font-size: 34px;
+    }
+  }
+
+  /* 좁은 PC 화면에서는 양옆 화면을 가운데로 모아 소개 글을 가리지 않게 한다. */
+  @media (min-width: 1024px) and (max-width: 1279px) {
+    .stage {
+      --spread: 45%;
+    }
+  }
+</style>
