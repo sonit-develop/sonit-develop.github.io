@@ -67,7 +67,7 @@ const qr = await QRCode.toString(url, { type: 'svg', margin: 1, errorCorrectionL
         <div class="qr">
           <div class="code" data-qr role="img" aria-label="이 명함의 QR 코드" set:html={qr} />
           <div>
-            <p>카메라로 찍으면 이 명함이 열립니다</p>
+            <p>QR을 찍으면 휴대폰 화면에 맞게 보입니다</p>
             {email && <a class="email" href={`mailto:${email}`} data-email>{email}</a>}
           </div>
         </div>
