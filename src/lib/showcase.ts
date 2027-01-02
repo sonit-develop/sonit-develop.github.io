@@ -17,17 +17,28 @@ interface Options {
 /** 업종을 차례로 보여 준다. 직접 고르면 자동 넘김을 멈춘다. */
 export function startShowcase({ count, reduced, show }: Options) {
   let active = 0;
+  let stopped = reduced;
+  let timer: ReturnType<typeof setInterval> | undefined;
+
+  const pause = () => clearInterval(timer);
+  const resume = () => {
+    pause();
+    if (stopped) return;
+    timer = setInterval(() => {
+      active = (active + 1) % count;
+      show(active);
+    }, 3800);
+  };
+
   show(active);
-  const timer = reduced
-    ? undefined
-    : setInterval(() => {
-        active = (active + 1) % count;
-        show(active);
-      }, 3800);
+  resume();
 
   return {
+    pause,
+    resume,
     pick(index: number) {
-      clearInterval(timer);
+      stopped = true;
+      pause();
       show(index);
     },
   };

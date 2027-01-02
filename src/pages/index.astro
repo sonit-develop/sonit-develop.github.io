@@ -1,11 +1,11 @@
 ---
 import QRCode from 'qrcode';
 import ActionBar from '../components/ActionBar.astro';
+import Head from '../components/Head.astro';
 import Showcase from '../components/Showcase.astro';
 import { card } from '../config/card';
 import { contactLink } from '../lib/contact';
 import { siteUrl } from '../lib/site-url';
-import '../styles/global.css';
 
 const url = siteUrl(Astro.site!.href, import.meta.env.BASE_URL);
 const base = new URL(url).pathname;
@@ -18,21 +18,7 @@ const qr = await QRCode.toString(url, { type: 'svg', margin: 1, errorCorrectionL
 <!doctype html>
 <html lang="ko">
   <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>{title}</title>
-    <meta name="description" content={card.tagline} />
-    {card.draft && <meta name="robots" content="noindex" />}
-    <link rel="canonical" href={url} />
-    <link rel="icon" type="image/svg+xml" href={`${base}favicon.svg`} />
-    <meta property="og:type" content="website" />
-    <meta property="og:locale" content="ko_KR" />
-    <meta property="og:title" content={title} />
-    <meta property="og:description" content={card.tagline} />
-    <meta property="og:url" content={url} />
-    <meta property="og:image" content={`${url}og.png`} />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
+    <Head title={title} description={card.tagline} />
   </head>
   <body style={`--tint: ${card.shops[0].tint}`}>
     {card.draft && <p class="draft">임시 내용입니다</p>}

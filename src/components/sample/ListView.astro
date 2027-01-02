@@ -1,0 +1,205 @@
+---
+import { Image } from 'astro:assets';
+import { shopPhotos } from '../../assets/shops';
+import type { Shop } from '../../config/card';
+import type { Sample } from '../../config/samples';
+import { samplePhoto, won } from '../../lib/sample-photos';
+import SampleInfo from './SampleInfo.astro';
+
+interface Props {
+  shop: Shop;
+  sample: Sample;
+}
+const { shop, sample } = Astro.props;
+---
+
+<div class="view" data-for="list">
+  <header>
+    <div class="hero">
+      <Image src={shopPhotos[shop.id]} alt="" widths={[480, 800, 1200]} sizes="(min-width: 1024px) 42vw, 100vw" loading="eager" />
+    </div>
+    <div class="title">
+      <p>샘플 {shop.label}</p>
+      <h1>{shop.headline}</h1>
+    </div>
+  </header>
+  <div>
+    <div class="chips" role="group" aria-label="종류로 이동">
+      {
+        sample.groups.map((group, i) => (
+          <button type="button" class="chip" data-jump aria-pressed={i === 0 ? 'true' : 'false'}>
+            {group}
+          </button>
+        ))
+      }
+    </div>
+    {
+      sample.groups.map((group) => (
+        <section data-group>
+          <h2>{group}</h2>
+          <ul>
+            {sample.items
+              .filter((item) => item.group === group)
+              .map((item) => (
+                <li>
+                  <Image src={samplePhoto(sample.id, item.photo)} alt="" width={176} height={176} fit="cover" />
+                  <div>
+                    <b>{item.name}</b>
+                    <span>{item.text}</span>
+                    <strong>{won(item.price)}</strong>
+                  </div>
+                </li>
+              ))}
+          </ul>
+        </section>
+      ))
+    }
+    <SampleInfo info={sample.info} />
+  </div>
+</div>
+<!--/list-->
+
+<script>
+  const jumps = [...document.querySelectorAll<HTMLButtonElement>('[data-jump]')];
+  const groups = [...document.querySelectorAll<HTMLElement>('[data-group]')];
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+
+  jumps.forEach((jump, i) =>
+    jump.addEventListener('click', () => groups[i].scrollIntoView({ behavior: still.matches ? 'auto' : 'smooth' })),
+  );
+
+  addEventListener(
+    'scroll',
+    () => {
+      if (document.body.dataset.view !== 'list') return;
+      let now = groups.findLastIndex((group) => group.getBoundingClientRect().top < 190);
+      // 마지막 종류가 짧으면 끝까지 내려도 위에 닿지 않는다.
+      if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) now = groups.length - 1;
+      jumps.forEach((jump, i) => jump.setAttribute('aria-pressed', String(i === Math.max(now, 0))));
+    },
+    { passive: true },
+  );
+</script>
+
+<style>
+  .hero {
+    height: 440px;
+  }
+  .hero img {
+    width: 100%;
+    height: 100%;
+    object-position: 50% 70%;
+    -webkit-mask: linear-gradient(#000 55%, transparent);
+    mask: linear-gradient(#000 55%, transparent);
+  }
+  .title {
+    position: relative;
+    margin-top: -34px;
+    padding: 0 20px;
+  }
+  .title p {
+    font-weight: 600;
+  }
+  h1 {
+    font-size: 42px;
+    line-height: 1.15;
+    letter-spacing: -0.035em;
+    white-space: pre-line;
+  }
+  .chips {
+    position: sticky;
+    z-index: 5;
+    top: 67px;
+    padding: 8px 16px 12px;
+    background: var(--tint);
+  }
+  section {
+    padding: 12px 16px 20px;
+    scroll-margin-top: 130px;
+  }
+  h2 {
+    margin: 0 4px 12px;
+    font-size: 22px;
+    letter-spacing: -0.02em;
+  }
+  ul {
+    display: grid;
+    gap: 10px;
+  }
+  li {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding: 10px;
+    border-radius: 24px;
+    background: #fff;
+  }
+  li img {
+    flex: none;
+    width: 88px;
+    height: 88px;
+    border-radius: 16px;
+  }
+  li b {
+    display: block;
+    font-size: 17px;
+  }
+  li span {
+    display: block;
+    color: #444;
+    font-size: 14.5px;
+    line-height: 1.4;
+  }
+  li strong {
+    display: block;
+    margin-top: 4px;
+  }
+
+  @media (min-width: 1024px) {
+    :global(body[data-view='list']) .view {
+      display: grid;
+      grid-template-columns: 42% 1fr;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+    }
+    .hero {
+      height: 100%;
+    }
+    .hero img {
+      -webkit-mask: none;
+      mask: none;
+    }
+    .hero::after {
+      content: '';
+      position: absolute;
+      inset: 40% 0 0;
+      background: linear-gradient(transparent, #000c);
+    }
+    .title {
+      position: absolute;
+      z-index: 2;
+      bottom: 112px;
+      left: 40px;
+      margin: 0;
+      padding: 0;
+      color: #fff;
+    }
+    h1 {
+      font-size: 64px;
+    }
+    .chips {
+      top: 0;
+      padding: 22px 40px;
+    }
+    section {
+      padding: 8px 40px 20px;
+      scroll-margin-top: 88px;
+    }
+    ul {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+</style>

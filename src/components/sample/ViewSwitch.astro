@@ -1,0 +1,120 @@
+---
+import { switchLabel } from '../../lib/view-switch';
+---
+
+<div class="switch">
+  <span class="hint" data-hint aria-hidden="true">눌러서 다른 스타일 보기</span>
+  <button type="button" data-switch aria-label={switchLabel('list')} title={switchLabel('list')}>
+    <svg class="list" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M9 6h11M9 12h11M9 18h11"></path>
+      <path class="dots" d="M4.5 6h.01M4.5 12h.01M4.5 18h.01"></path>
+    </svg>
+    <svg class="tile" viewBox="0 0 24 24" aria-hidden="true">
+      <rect x="4" y="4" width="6.5" height="6.5" rx="1.5"></rect>
+      <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"></rect>
+      <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"></rect>
+      <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"></rect>
+    </svg>
+    <svg class="full" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M20 15v3a2 2 0 0 1-2 2h-3M9 20H6a2 2 0 0 1-2-2v-3"></path>
+    </svg>
+  </button>
+</div>
+
+<script>
+  import { firstVisit, nextView, switchLabel, viewFromHash, type View } from '../../lib/view-switch';
+
+  const button = document.querySelector<HTMLButtonElement>('[data-switch]')!;
+  const hint = document.querySelector<HTMLElement>('[data-hint]')!;
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  let view: View;
+
+  function show(next: View) {
+    view = next;
+    document.body.dataset.view = view;
+    button.title = switchLabel(view);
+    button.setAttribute('aria-label', button.title);
+  }
+
+  button.addEventListener('click', () => {
+    hint.classList.remove('on');
+    const next = nextView(view);
+    history.replaceState(null, '', `#${next}`);
+    const change = () => {
+      show(next);
+      scrollTo({ top: 0, behavior: 'instant' });
+    };
+    if (document.startViewTransition && !still.matches) document.startViewTransition(change);
+    else change();
+  });
+
+  show(viewFromHash(location.hash));
+  if (firstVisit(() => localStorage)) {
+    hint.classList.add('on');
+    setTimeout(() => hint.classList.remove('on'), 5000);
+  }
+</script>
+
+<style>
+  .switch {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .hint {
+    padding: 9px 14px;
+    border-radius: 20px;
+    background: #111;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 600;
+    opacity: 0;
+    transform: translateX(8px);
+    transition:
+      opacity 0.4s,
+      transform 0.4s;
+    pointer-events: none;
+  }
+  .hint.on {
+    opacity: 1;
+    transform: none;
+  }
+  button {
+    position: relative;
+    flex: none;
+    width: 48px;
+    height: 48px;
+    border-radius: 24px;
+    background: #fff;
+    color: #111;
+    transition: transform 0.15s;
+  }
+  button:active {
+    transform: scale(0.92);
+  }
+  svg {
+    position: absolute;
+    inset: 12px;
+    width: 24px;
+    height: 24px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: 0;
+    transform: scale(0.5) rotate(-45deg);
+    transition:
+      opacity 0.25s,
+      transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  .dots {
+    stroke-width: 3;
+  }
+  :global(body[data-view='list']) .list,
+  :global(body[data-view='tile']) .tile,
+  :global(body[data-view='full']) .full {
+    opacity: 1;
+    transform: none;
+  }
+</style>

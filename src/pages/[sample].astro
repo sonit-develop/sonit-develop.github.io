@@ -1,0 +1,188 @@
+---
+import Head from '../components/Head.astro';
+import FullView from '../components/sample/FullView.astro';
+import ListView from '../components/sample/ListView.astro';
+import TileView from '../components/sample/TileView.astro';
+import ViewSwitch from '../components/sample/ViewSwitch.astro';
+import { card } from '../config/card';
+import { samples } from '../config/samples';
+import { contactLink } from '../lib/contact';
+import { siteUrl } from '../lib/site-url';
+
+export function getStaticPaths() {
+  return samples.map((sample) => ({ params: { sample: sample.id }, props: { sample } }));
+}
+
+const { sample } = Astro.props;
+const shop = card.shops.find((s) => s.id === sample.id)!;
+const home = new URL(siteUrl(Astro.site!.href, import.meta.env.BASE_URL)).pathname;
+const contact = contactLink(card);
+const external = contact?.startsWith('http');
+---
+
+<!doctype html>
+<html lang="ko">
+  <head>
+    <Head
+      title={`샘플 ${shop.label} | ${card.name}`}
+      description={`${card.name}가 가상의 가게로 만든 ${shop.label} 홈페이지 샘플`}
+      path={`${sample.id}/`}
+    />
+  </head>
+  <body data-view="list" style={`--shop-tint: ${shop.tint}`}>
+    <nav class="bar" data-bar aria-label="샘플 안내">
+      <a class="back" href={home}>← 명함</a>
+      <ViewSwitch />
+    </nav>
+    <main>
+      <ListView shop={shop} sample={sample} />
+      <TileView shop={shop} sample={sample} />
+      <FullView sample={sample} />
+    </main>
+    {
+      contact && (
+        <a class="contact" href={contact} data-contact target={external ? '_blank' : undefined} rel={external ? 'noopener' : undefined}>
+          이런 홈페이지 문의하기
+        </a>
+      )
+    }
+  </body>
+</html>
+
+<script>
+  // 사진을 지나 내려오면 위쪽 버튼 뒤로 글자가 비치지 않게 바탕을 깐다.
+  const bar = document.querySelector<HTMLElement>('[data-bar]')!;
+  addEventListener(
+    'scroll',
+    () => {
+      const limit = document.body.dataset.view === 'full' ? innerHeight - 80 : 360;
+      bar.classList.toggle('solid', scrollY > limit);
+    },
+    { passive: true },
+  );
+</script>
+
+<style is:global>
+  body[data-view='list'] {
+    --tint: var(--shop-tint);
+  }
+  body[data-view='tile'] {
+    --tint: #f1f2f0;
+  }
+  body[data-view='full'] {
+    --tint: #171311;
+  }
+  .view {
+    display: none;
+  }
+  body[data-view='list'] [data-for='list'],
+  body[data-view='tile'] [data-for='tile'],
+  body[data-view='full'] [data-for='full'] {
+    display: block;
+  }
+  .view img {
+    display: block;
+    object-fit: cover;
+  }
+  .chips {
+    display: flex;
+    gap: 4px;
+  }
+  .chip {
+    height: 44px;
+    padding: 0 18px;
+    border-radius: 22px;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .chip[aria-pressed='true'] {
+    background: #111;
+    color: #fff;
+  }
+</style>
+
+<style>
+  .bar {
+    position: fixed;
+    z-index: 8;
+    top: 0;
+    right: 0;
+    left: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 68px;
+    padding: 0 12px;
+    pointer-events: none;
+  }
+  .bar > :global(*) {
+    pointer-events: auto;
+  }
+  .bar.solid,
+  body[data-view='tile'] .bar {
+    background: var(--tint);
+  }
+  .back {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    height: 44px;
+    padding: 0 16px;
+    border-radius: 22px;
+    background: #fff;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .contact {
+    position: fixed;
+    z-index: 7;
+    right: 14px;
+    bottom: calc(14px + env(safe-area-inset-bottom));
+    left: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    max-width: 440px;
+    height: 60px;
+    margin: auto;
+    border-radius: 30px;
+    background: #111;
+    color: #fff;
+    font-size: 17px;
+    font-weight: 700;
+  }
+  body[data-view='full'] .contact {
+    background: #fff;
+    color: #111;
+  }
+
+  @media (min-width: 1024px) {
+    .bar {
+      height: 88px;
+      padding: 0 40px;
+    }
+    body[data-view='list'] .bar {
+      background: none;
+    }
+    .contact {
+      right: 40px;
+      bottom: 32px;
+      left: auto;
+      width: 280px;
+      margin: 0;
+    }
+    body[data-view='list'] .contact {
+      right: auto;
+      left: 40px;
+      background: #fff;
+      color: #111;
+    }
+    body[data-view='full'] .contact {
+      position: absolute;
+      top: calc(max(100vh, 660px) - 92px);
+      right: auto;
+      bottom: auto;
+      left: 40px;
+    }
+  }
+</style>

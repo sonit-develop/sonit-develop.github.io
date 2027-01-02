@@ -1,0 +1,262 @@
+---
+import { Image } from 'astro:assets';
+import type { Sample } from '../../config/samples';
+import { samplePhoto, won } from '../../lib/sample-photos';
+import SampleInfo from './SampleInfo.astro';
+
+interface Props {
+  sample: Sample;
+}
+const { sample } = Astro.props;
+const { items } = sample;
+---
+
+<div class="view" data-for="full">
+  <div class="stage">
+    {
+      items.map((item, i) => (
+        <Image
+          class:list={['photo', { on: i === 0 }]}
+          data-photo
+          src={samplePhoto(sample.id, item.photo)}
+          alt=""
+          widths={[800, 1280, 1800]}
+          sizes="100vw"
+        />
+      ))
+    }
+    <div class="screen">
+      <div class="now" aria-live="polite">
+        {
+          items.map((item, i) => (
+            <div data-now hidden={i !== 0}>
+              <p>{item.group}</p>
+              <h1>{item.name}</h1>
+              <span>{item.text}</span>
+              <strong>{won(item.price)}</strong>
+            </div>
+          ))
+        }
+      </div>
+      <div class="picks" data-picks role="group" aria-label="메뉴 고르기">
+        {
+          items.map((item, i) => (
+            <button type="button" data-pick aria-label={`${item.name} ${won(item.price)}`} aria-pressed={i === 0 ? 'true' : 'false'}>
+              <Image src={samplePhoto(sample.id, item.photo)} alt="" width={136} height={136} fit="cover" />
+              <span>{item.name}</span>
+              <span>{won(item.price)}</span>
+            </button>
+          ))
+        }
+      </div>
+    </div>
+  </div>
+  <section class="prices">
+    <h2>전체 메뉴</h2>
+    <ul>
+      {
+        items.map((item) => (
+          <li>
+            <span>{item.name}</span>
+            <span>{won(item.price)}</span>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+  <SampleInfo info={sample.info} />
+</div>
+<!--/full-->
+
+<script>
+  const photos = [...document.querySelectorAll<HTMLElement>('[data-photo]')];
+  const texts = [...document.querySelectorAll<HTMLElement>('[data-now]')];
+  const picks = [...document.querySelectorAll<HTMLButtonElement>('[data-pick]')];
+  const row = document.querySelector<HTMLElement>('[data-picks]')!;
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+
+  picks.forEach((pick, active) =>
+    pick.addEventListener('click', () => {
+      picks.forEach((p, i) => p.setAttribute('aria-pressed', String(i === active)));
+      photos.forEach((photo, i) => photo.classList.toggle('on', i === active));
+      texts.forEach((text, i) => (text.hidden = i !== active));
+      // scrollIntoView는 화면 전체까지 옆으로 밀 수 있어 줄만 움직인다.
+      const left = pick.offsetLeft - (row.clientWidth - pick.offsetWidth) / 2;
+      row.scrollTo({ left, behavior: still.matches ? 'auto' : 'smooth' });
+    }),
+  );
+</script>
+
+<style>
+  .view {
+    color: #fff;
+  }
+  .stage {
+    position: relative;
+    height: 100vh;
+    height: 100svh;
+    min-height: 600px;
+    overflow: clip;
+  }
+  .photo {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transform: scale(1.06);
+    transition:
+      opacity 0.7s,
+      transform 1.4s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  .photo.on {
+    opacity: 1;
+    transform: none;
+  }
+  .stage::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(#0008, transparent 22%, transparent 36%, #120e0cf2 78%);
+  }
+  .screen {
+    position: absolute;
+    z-index: 2;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 80px 16px calc(92px + env(safe-area-inset-bottom));
+  }
+  .now {
+    margin-top: auto;
+    padding: 0 4px;
+  }
+  .now p {
+    font-size: 15px;
+    font-weight: 600;
+  }
+  h1 {
+    margin: 4px 0 6px;
+    font-size: 40px;
+    line-height: 1.15;
+    letter-spacing: -0.035em;
+  }
+  .now strong {
+    display: block;
+    margin-top: 8px;
+    font-size: 22px;
+  }
+  .picks {
+    position: relative;
+    display: flex;
+    gap: 10px;
+    margin: 18px -16px 0;
+    padding: 5px 20px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .picks button {
+    flex: none;
+    width: 68px;
+    height: 68px;
+    border-radius: 20px;
+    overflow: hidden;
+    opacity: 0.62;
+    transition: opacity 0.3s;
+  }
+  .picks img {
+    width: 100%;
+    height: 100%;
+  }
+  .picks [aria-pressed='true'] {
+    opacity: 1;
+    box-shadow: 0 0 0 3px #fff;
+  }
+  .picks span {
+    display: none;
+  }
+  .prices {
+    padding: 36px 20px 8px;
+  }
+  h2 {
+    margin-bottom: 6px;
+    font-size: 26px;
+    letter-spacing: -0.02em;
+  }
+  .prices li {
+    display: flex;
+    justify-content: space-between;
+    padding: 13px 0;
+    border-bottom: 1px solid #ffffff2e;
+    font-weight: 600;
+  }
+  .view :focus-visible {
+    outline-color: #fff;
+  }
+
+  @media (min-width: 1024px) {
+    .stage {
+      min-height: 660px;
+    }
+    .stage::after {
+      background:
+        linear-gradient(90deg, #120e0c99, #120e0c33 42%, #120e0ce0 64%, #120e0cf2),
+        linear-gradient(transparent 55%, #120e0ccc);
+    }
+    .screen {
+      display: grid;
+      grid-template-columns: 1fr 400px;
+      gap: 40px;
+      padding: 88px 40px 32px;
+    }
+    .now {
+      align-self: end;
+      margin: 0;
+      padding: 0 0 84px;
+    }
+    h1 {
+      font-size: 76px;
+    }
+    .now span {
+      font-size: 19px;
+    }
+    .now strong {
+      font-size: 28px;
+    }
+    .picks {
+      flex-direction: column;
+      gap: 0;
+      align-self: center;
+      margin: 0;
+      padding: 0;
+      overflow: visible;
+    }
+    .picks button {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      height: 58px;
+      border-bottom: 1px solid #ffffff3d;
+      border-radius: 0;
+      overflow: visible;
+      font-size: 19px;
+      font-weight: 600;
+      opacity: 0.9;
+    }
+    .picks img {
+      display: none;
+    }
+    .picks span {
+      display: block;
+    }
+    .picks [aria-pressed='true'] {
+      box-shadow: none;
+      font-size: 23px;
+      font-weight: 700;
+    }
+    .prices {
+      display: none;
+    }
+  }
+</style>

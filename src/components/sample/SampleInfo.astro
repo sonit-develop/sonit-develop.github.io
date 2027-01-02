@@ -1,0 +1,40 @@
+---
+import type { Sample } from '../../config/samples';
+interface Props {
+  info: Sample['info'];
+}
+---
+
+<div class="info">
+  {
+    Astro.props.info.map((i) => (
+      <p>
+        <b>{i.title}</b>
+        {i.text}
+      </p>
+    ))
+  }
+  <p class="note">가상의 가게로 만든 샘플 화면입니다</p>
+</div>
+
+<style>
+  .info {
+    display: grid;
+    gap: 14px;
+    padding: 24px 20px calc(110px + env(safe-area-inset-bottom));
+    font-size: 15px;
+  }
+  b {
+    display: block;
+    font-size: 16px;
+  }
+  @media (min-width: 1024px) {
+    .info {
+      grid-template-columns: 1fr 1fr;
+      padding: 30px 40px 48px;
+    }
+    .note {
+      grid-column: 1 / -1;
+    }
+  }
+</style>

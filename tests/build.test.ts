@@ -4,6 +4,7 @@ import jsQR from 'jsqr';
 import sharp from 'sharp';
 import { beforeAll, expect, test } from 'vitest';
 import { card } from '../src/config/card';
+import { samples } from '../src/config/samples';
 import { contactLink } from '../src/lib/contact';
 
 // GitHub Pages의 /저장소이름/ 아래에 올라간 상태로 한 번 빌드해서 결과를 검사한다.
@@ -76,4 +77,25 @@ test('링크를 붙이면 보이는 미리보기 정보가 있다', async () => 
   expect(decode(html)).toContain(`property="og:title" content="${card.name} | ${card.tagline}"`);
   const { width, height } = await sharp(`${out}/og.png`).metadata();
   expect([width, height]).toEqual([1200, 630]);
+});
+
+test('페이지가 있는 업종만 명함에서 눌러 들어간다', () => {
+  const links = [...html.matchAll(/<a[^>]*data-sample[^>]*>/g)].map((m) => m[0].match(/href="([^"]*)"/)![1]);
+  expect(links).toEqual(card.shops.filter((s) => samples.some((x) => x.id === s.id)).map((s) => `/card/${s.id}/`));
+});
+
+test('샘플 페이지에 세 가지 보기, 모든 메뉴, 샘플 안내가 있다', () => {
+  for (const s of samples) {
+    const page = decode(readFileSync(`${out}/${s.id}/index.html`, 'utf8'));
+    for (const view of ['list', 'tile', 'full']) {
+      const part = page.match(new RegExp(`data-for="${view}"[\\s\\S]*?<!--/${view}-->`))?.[0] ?? '';
+      for (const item of s.items) expect(part, `${s.id} ${view} ${item.name}`).toContain(item.name);
+      expect(part).toContain('가상의 가게로 만든 샘플 화면입니다');
+    }
+    expect(page).toContain('눌러서 다른 스타일 보기');
+    expect(page).toContain('href="/card/"');
+    expect(page.includes('data-contact')).toBe(contactLink(card) !== null);
+    expect(page).toContain(`rel="canonical" href="https://x.github.io/card/${s.id}/"`);
+    expect(page).not.toMatch(/(src|srcset)="[^"]*https?:\/\//);
+  }
 });

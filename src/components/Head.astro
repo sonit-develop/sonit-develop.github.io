@@ -1,0 +1,31 @@
+---
+import { card } from '../config/card';
+import { siteUrl } from '../lib/site-url';
+import '../styles/global.css';
+
+interface Props {
+  title: string;
+  description: string;
+  /** 명함 주소 아래의 경로. 예: cafe/ */
+  path?: string;
+}
+const { title, description, path = '' } = Astro.props;
+const home = siteUrl(Astro.site!.href, import.meta.env.BASE_URL);
+const url = home + path;
+---
+
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>{title}</title>
+<meta name="description" content={description} />
+{card.draft && <meta name="robots" content="noindex" />}
+<link rel="canonical" href={url} />
+<link rel="icon" type="image/svg+xml" href={`${new URL(home).pathname}favicon.svg`} />
+<meta property="og:type" content="website" />
+<meta property="og:locale" content="ko_KR" />
+<meta property="og:title" content={title} />
+<meta property="og:description" content={description} />
+<meta property="og:url" content={url} />
+<meta property="og:image" content={`${home}og.png`} />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />

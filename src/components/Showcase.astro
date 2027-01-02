@@ -1,30 +1,36 @@
 ---
 import { Image } from 'astro:assets';
-import cafe from '../assets/shops/cafe.jpg';
-import flower from '../assets/shops/flower.jpg';
-import salon from '../assets/shops/salon.jpg';
-import studio from '../assets/shops/studio.jpg';
+import { shopPhotos } from '../assets/shops';
 import type { Shop } from '../config/card';
+import { samples } from '../config/samples';
 import { slot } from '../lib/showcase';
+import { siteUrl } from '../lib/site-url';
 
 interface Props {
   shops: Shop[];
 }
 const { shops } = Astro.props;
-const photos = { cafe, salon, flower, studio };
+const home = new URL(siteUrl(Astro.site!.href, import.meta.env.BASE_URL)).pathname;
+const hasPage = (shop: Shop) => samples.some((sample) => sample.id === shop.id);
 ---
 
 <section class="showcase" data-showcase aria-label="업종별 샘플">
-  <div class="stage">
+  <div class="stage" data-stage>
     {
       shops.map((shop, i) => (
         // 스크립트가 꺼져 있어도 첫 업종이 가운데 보인다.
-        <div class="phone" data-phone data-slot={slot(i, 0, shops.length)} aria-hidden={i === 0 ? 'false' : 'true'}>
-          <Image src={photos[shop.id]} alt="" widths={[260, 520, 760]} sizes="252px" loading="eager" />
+        <div class="phone" data-phone data-slot={slot(i, 0, shops.length)} inert={i !== 0}>
+          <Image src={shopPhotos[shop.id]} alt="" widths={[260, 520, 760]} sizes="252px" loading="eager" />
           <div class="screen">
             <span class="shop-name">샘플 {shop.label}</span>
             <strong>{shop.headline}</strong>
-            <span class="shop-button">{shop.button}</span>
+            {hasPage(shop) ? (
+              <a class="shop-button" href={`${home}${shop.id}/`} data-sample>
+                {shop.button}
+              </a>
+            ) : (
+              <span class="shop-button">{shop.button}</span>
+            )}
           </div>
         </div>
       ))
@@ -55,7 +61,7 @@ const photos = { cafe, salon, flower, studio };
     show(active) {
       phones.forEach((phone, i) => {
         phone.dataset.slot = String(slot(i, active, phones.length));
-        phone.setAttribute('aria-hidden', String(i !== active));
+        phone.inert = i !== active;
       });
       buttons.forEach((button, i) => button.setAttribute('aria-pressed', String(i === active)));
       document.body.style.setProperty('--tint', buttons[active].dataset.tint!);
@@ -63,6 +69,13 @@ const photos = { cafe, salon, flower, studio };
   });
 
   buttons.forEach((button, i) => button.addEventListener('click', () => showcase.pick(i)));
+
+  // 누르려는 순간 다음 업종으로 넘어가지 않게 한다.
+  const stage = root.querySelector<HTMLElement>('[data-stage]')!;
+  stage.addEventListener('pointerenter', (e) => e.pointerType === 'mouse' && showcase.pause());
+  stage.addEventListener('pointerleave', (e) => e.pointerType === 'mouse' && showcase.resume());
+  stage.addEventListener('focusin', () => showcase.pause());
+  stage.addEventListener('focusout', () => showcase.resume());
 </script>
 
 <style>
@@ -151,8 +164,8 @@ const photos = { cafe, salon, flower, studio };
 
   .shop-button {
     margin-top: 16px;
-    padding: 10px;
-    border-radius: 22px;
+    padding: 12px 10px;
+    border-radius: 23px;
     background: #fff;
     color: #111;
     font-size: 14px;
