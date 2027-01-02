@@ -199,7 +199,7 @@ const items = await Promise.all(
     </div>
     {
       contact && (
-        <a class="go" href={contact} target={external ? '_blank' : undefined} rel={external ? 'noopener' : undefined}>
+        <a class="go" href={contact} data-contact target={external ? '_blank' : undefined} rel={external ? 'noopener' : undefined}>
           {copy.cta}
         </a>
       )

@@ -1,0 +1,163 @@
+---
+// 문의 버튼을 누르면 뜨는 작은 안내. 메일 앱이 없는 방문자도 주소를 보고 복사할 수 있다.
+interface Props {
+  contact: string | null;
+}
+const { contact } = Astro.props;
+const email = contact?.startsWith('mailto:') ? contact.slice('mailto:'.length) : '';
+---
+
+{
+  email && (
+    <dialog data-contact-dialog aria-label="문의 안내">
+      <div class="box">
+        <button type="button" class="close" data-contact-close aria-label="닫기">
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+            <path d="M6 6l12 12M18 6 6 18" />
+          </svg>
+        </button>
+        <p>관련 문의는</p>
+        <div class="address">
+          <b data-contact-email>{email}</b>
+          <button type="button" data-contact-copy aria-live="polite">
+            복사
+          </button>
+        </div>
+        <p>
+          메일로 문의 주시면 <br />
+          친절하게 상담해 드리겠습니다
+        </p>
+      </div>
+    </dialog>
+  )
+}
+
+<script>
+  import { copyText } from '../lib/share';
+
+  const dialog = document.querySelector<HTMLDialogElement>('[data-contact-dialog]');
+  if (dialog) {
+    const email = dialog.querySelector<HTMLElement>('[data-contact-email]')!;
+    const copy = dialog.querySelector<HTMLButtonElement>('[data-contact-copy]')!;
+    const label = copy.textContent!.trim();
+    let timer: ReturnType<typeof setTimeout>;
+
+    // 스크립트가 꺼져 있으면 버튼이 바로 메일 앱을 연다.
+    document.querySelectorAll<HTMLAnchorElement>('[data-contact]').forEach((link) =>
+      link.addEventListener('click', (e) => {
+        e.preventDefault();
+        clearTimeout(timer);
+        copy.textContent = label;
+        dialog.showModal();
+      }),
+    );
+
+    copy.addEventListener('click', async () => {
+      clearTimeout(timer);
+      if (await copyText(email.textContent!, navigator)) {
+        copy.textContent = '복사됨';
+        timer = setTimeout(() => (copy.textContent = label), 2500);
+      } else {
+        // 복사가 막힌 앱에서는 주소를 선택해 두어 직접 복사하게 한다.
+        getSelection()?.selectAllChildren(email);
+        copy.textContent = '선택됨';
+      }
+    });
+
+    dialog.querySelector('[data-contact-close]')!.addEventListener('click', () => dialog.close());
+    dialog.addEventListener('click', (e) => e.target === dialog && dialog.close());
+  }
+</script>
+
+<style>
+  dialog {
+    width: min(284px, calc(100vw - 32px));
+    margin: auto;
+    border: 0;
+    border-radius: 26px;
+    background: #fff;
+    color: #111;
+    box-shadow: 0 30px 60px -20px #0008;
+  }
+  dialog[open] {
+    animation: appear 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.15);
+  }
+  dialog::backdrop {
+    background: #0008;
+  }
+  :global(html:has(dialog[open])) {
+    overflow: hidden;
+  }
+  @keyframes appear {
+    from {
+      opacity: 0;
+      transform: translateY(18px) scale(0.94);
+    }
+  }
+
+  .box {
+    position: relative;
+    padding: 20px 20px 22px;
+  }
+  .close {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+  }
+  .close:hover {
+    background: #f1f2f0;
+  }
+  svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+  }
+
+  p {
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 1.55;
+    letter-spacing: -0.02em;
+  }
+  .address {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 8px 0 10px;
+    padding: 6px 6px 6px 14px;
+    border-radius: 22px;
+    background: var(--shop-tint, var(--tint));
+  }
+  b {
+    min-width: 0;
+    font-size: 16.5px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
+    user-select: all;
+  }
+  .address button {
+    position: relative;
+    flex: none;
+    padding: 5px 11px;
+    border-radius: 16px;
+    background: #111;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.5;
+  }
+  /* 작게 보이지만 손가락으로 누르기 쉽게 눌리는 자리를 넓힌다. */
+  .address button::after {
+    content: '';
+    position: absolute;
+    inset: -9px -6px;
+  }
+</style>

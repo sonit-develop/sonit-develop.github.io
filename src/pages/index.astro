@@ -1,6 +1,7 @@
 ---
 import QRCode from 'qrcode';
 import ActionBar from '../components/ActionBar.astro';
+import ContactDialog from '../components/ContactDialog.astro';
 import Head from '../components/Head.astro';
 import Showcase from '../components/Showcase.astro';
 import { card } from '../config/card';
@@ -10,7 +11,6 @@ import { siteUrl } from '../lib/site-url';
 const url = siteUrl(Astro.site!.href, import.meta.env.BASE_URL);
 const base = new URL(url).pathname;
 const portfolio = card.portfolioUrl.trim();
-const email = card.email.trim();
 const title = `${card.name} | ${card.tagline}`;
 const qr = await QRCode.toString(url, { type: 'svg', margin: 1, errorCorrectionLevel: 'M' });
 ---
@@ -52,15 +52,13 @@ const qr = await QRCode.toString(url, { type: 'svg', margin: 1, errorCorrectionL
         </section>
         <div class="qr">
           <div class="code" data-qr role="img" aria-label="이 명함의 QR 코드" set:html={qr} />
-          <div>
-            <p>QR을 찍으면 휴대폰 화면에 맞게 보입니다</p>
-            {email && <a class="email" href={`mailto:${email}`} data-email>{email}</a>}
-          </div>
+          <p>QR을 찍으면 휴대폰 화면에 맞게 보입니다</p>
         </div>
       </div>
 
-      <ActionBar contact={contactLink(card)} vcardHref={`${base}contact.vcf`} />
+      <ActionBar contact={contactLink(card)} vcardHref={card.saveContact ? `${base}contact.vcf` : undefined} />
     </main>
+    <ContactDialog contact={contactLink(card)} />
   </body>
 </html>
 
@@ -128,14 +126,6 @@ const qr = await QRCode.toString(url, { type: 'svg', margin: 1, errorCorrectionL
     gap: 14px;
     margin-top: 30px;
     font-size: 15px;
-  }
-  .email {
-    display: inline-block;
-    margin-top: 4px;
-    font-weight: 600;
-    text-decoration: underline;
-    text-underline-offset: 3px;
-    overflow-wrap: anywhere;
   }
   .code {
     flex: none;

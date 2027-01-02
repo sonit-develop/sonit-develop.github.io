@@ -1,4 +1,5 @@
 ---
+import ContactDialog from '../components/ContactDialog.astro';
 import Head from '../components/Head.astro';
 import FlowDialog from '../components/sample/FlowDialog.astro';
 import FullView from '../components/sample/FullView.astro';
@@ -63,6 +64,7 @@ const external = contact?.startsWith('http');
         </a>
       )
     }
+    <ContactDialog contact={contact} />
   </body>
 </html>
 

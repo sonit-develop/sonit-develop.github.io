@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import jsQR from 'jsqr';
 import sharp from 'sharp';
 import { beforeAll, expect, test } from 'vitest';
@@ -31,6 +31,14 @@ test('소개와 샘플 안내, 모든 업종이 보인다', () => {
   expect(body.match(/data-shop/g)).toHaveLength(card.shops.length);
 });
 
+test('양옆 가게 화면은 누를 수 있고, 그 안의 버튼만 막혀 있다', () => {
+  const body = html.replace(/<script[\s\S]*?<\/script>/g, '');
+  const phones = body.match(/<div[^>]*data-phone[^>]*>/g)!;
+  const screens = body.match(/<div[^>]*data-screen[^>]*>/g) ?? [];
+  expect(phones.filter((tag) => /\sinert/.test(tag))).toEqual([]);
+  expect(screens.map((tag) => /\sinert/.test(tag))).toEqual(card.shops.map((_, i) => i !== 0));
+});
+
 test('설정에 값이 있을 때만 버튼과 검색 차단이 나타난다', () => {
   expect(html.includes('data-contact')).toBe(contactLink(card) !== null);
   expect(html.includes('data-portfolio')).toBe(card.portfolioUrl.trim() !== '');
@@ -38,13 +46,14 @@ test('설정에 값이 있을 때만 버튼과 검색 차단이 나타난다', (
   expect(html.includes('임시 내용입니다')).toBe(card.draft);
 });
 
-test('이메일은 메일 프로그램이 없어도 볼 수 있게 화면에 적는다', () => {
-  const shown = html.match(/data-email[^>]*>([^<]*)</)?.[1] ?? '';
-  expect(shown).toBe(card.email.trim());
+test('이메일 주소는 문의 팝업에만 보이고 문의하기 버튼에 연결된다', () => {
+  const text = decode(html.replace(/<(script|style|dialog)[\s\S]*?<\/\1>/g, '').replace(/<[^>]*>/g, ' '));
+  expect(text).toContain('문의하기');
+  expect(text).not.toContain(card.email);
+  expect(html.match(/<a[^>]*data-contact[^>]*>/)![0]).toContain(`href="${contactLink(card)}"`);
 });
 
 test('모든 파일 주소에 저장소 이름이 붙는다', () => {
-  expect(html).toContain('href="/card/contact.vcf"');
   const paths = [...html.matchAll(/(?:src|href)="(\/[^"]+)"/g)].map((m) => m[1]);
   expect(paths.length).toBeGreaterThan(4);
   for (const p of paths) expect(p).toMatch(/^\/card\//);
@@ -67,8 +76,26 @@ test('QR을 찍으면 공개 주소가 나온다', async () => {
   expect(jsQR(new Uint8ClampedArray(data), info.width, info.height)?.data).toBe('https://x.github.io/card/');
 });
 
-test('연락처 파일에 공개 주소가 들어간다', () => {
-  expect(readFileSync(`${out}/contact.vcf`, 'utf8')).toContain('URL:https://x.github.io/card/\r\n');
+test('모든 문의 버튼이 같은 안내 팝업을 연다', () => {
+  const pages = ['', ...samples.map((s) => `${s.id}/`)];
+  for (const path of pages) {
+    const page = decode(readFileSync(`${out}/${path}index.html`, 'utf8'));
+    const popup = page.match(/<dialog[^>]*data-contact-dialog[\s\S]*?<\/dialog>/)?.[0] ?? '';
+    const text = popup.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ');
+    expect(text, path).toContain(`관련 문의는 ${card.email} 복사 메일로 문의 주시면 친절하게 상담해 드리겠습니다`);
+    expect(popup, path).not.toContain('메일 쓰기');
+    // 팝업 밖의 메일 링크는 모두 팝업을 연다.
+    const links = page.replace(popup, '').match(/<a[^>]*href="mailto:[^>]*>/g)!;
+    const flow = samples.find((s) => path === `${s.id}/`)?.flow;
+    expect(links, path).toHaveLength(flow ? 2 : 1);
+    for (const link of links) expect(link, path).toContain('data-contact');
+  }
+});
+
+test('연락처 저장은 설정에서 켰을 때만 버튼과 파일이 생긴다', () => {
+  expect(html.includes('href="/card/contact.vcf"')).toBe(card.saveContact);
+  expect(existsSync(`${out}/contact.vcf`)).toBe(card.saveContact);
+  if (card.saveContact) expect(readFileSync(`${out}/contact.vcf`, 'utf8')).toContain('URL:https://x.github.io/card/\r\n');
 });
 
 test('링크를 붙이면 보이는 미리보기 정보가 있다', async () => {
@@ -110,7 +137,7 @@ test('예약, 주문, 신청 화면은 체험용임을 알리고 개인정보를
   for (const s of samples) {
     const page = decode(readFileSync(`${out}/${s.id}/index.html`, 'utf8'));
     if (!s.flow) {
-      expect(page).not.toContain('<dialog');
+      expect(page).not.toMatch(/<dialog(?![^>]*data-contact-dialog)/);
       continue;
     }
     const [action, notice] = words[s.flow];

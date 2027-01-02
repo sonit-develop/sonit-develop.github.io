@@ -9,6 +9,7 @@ export const sample: Card = {
   kakaoUrl: '',
   email: '',
   phone: '',
+  saveContact: false,
   portfolioUrl: '',
   services: [{ title: '새 홈페이지 제작', text: '처음 만드는 가게와 개인 홈페이지' }],
   shops: [{ id: 'cafe', label: '카페', headline: '천천히,\n한 잔', button: '메뉴 보기', tint: '#d9e0d6' }],

@@ -16,6 +16,7 @@ export type Card = {
   kakaoUrl: string;
   email: string;
   phone: string;
+  saveContact: boolean;
   portfolioUrl: string;
   services: { title: string; text: string }[];
   shops: Shop[];
@@ -35,6 +36,8 @@ export const card: Card = {
   email: 'sweark1@gmail.com',
   // 저장되는 연락처에만 들어갑니다. 누구나 볼 수 있으므로 공개할 번호만 넣습니다.
   phone: '',
+  // true로 바꾸면 연락처 저장 버튼이 나타납니다.
+  saveContact: false,
   portfolioUrl: '',
 
   services: [

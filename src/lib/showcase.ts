@@ -8,6 +8,12 @@ export function slot(index: number, active: number, count: number): Slot {
   return ahead === 1 ? 1 : 2;
 }
 
+/** 누른 자리가 가운데 화면의 왼쪽 -1, 안쪽 0, 오른쪽 1 */
+export function sideOf(x: number, { middle, width }: { middle: number; width: number }): -1 | 0 | 1 {
+  if (Math.abs(x - middle) <= width / 2) return 0;
+  return x < middle ? -1 : 1;
+}
+
 interface Options {
   count: number;
   reduced: boolean;
@@ -30,16 +36,20 @@ export function startShowcase({ count, reduced, show }: Options) {
     }, 3800);
   };
 
+  const pick = (index: number) => {
+    stopped = true;
+    pause();
+    active = index;
+    show(active);
+  };
+
   show(active);
   resume();
 
   return {
     pause,
     resume,
-    pick(index: number) {
-      stopped = true;
-      pause();
-      show(index);
-    },
+    pick,
+    step: (by: -1 | 1) => pick((active + by + count) % count),
   };
 }

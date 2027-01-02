@@ -1,10 +1,11 @@
 ---
 interface Props {
   contact: string | null;
-  vcardHref: string;
+  /** 연락처 저장을 켰을 때만 있다. */
+  vcardHref?: string;
 }
 const { contact, vcardHref } = Astro.props;
-// 문의 버튼이 없으면 남은 두 버튼이 자리를 나눠 갖고 이름도 함께 보인다.
+// 문의 버튼이 없으면 남은 버튼이 자리를 나눠 갖고 이름도 함께 보인다.
 const labelled = contact === null;
 const external = contact?.startsWith('http');
 ---
@@ -17,13 +18,17 @@ const external = contact?.startsWith('http');
       </a>
     )
   }
-  <a class="tool" href={vcardHref} data-save aria-label="연락처 저장" title="연락처 저장">
-    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-      <circle cx="10" cy="8" r="3.5"></circle>
-      <path d="M3.5 19.5c.6-3.6 3.1-5.5 6.500-5.500 1.500 0 2.800.4 3.900 1.100M18 14.500v6M15 17.500h6"></path>
-    </svg>
-    {labelled && <span>연락처 저장</span>}
-  </a>
+  {
+    vcardHref && (
+      <a class="tool" href={vcardHref} data-save aria-label="연락처 저장" title="연락처 저장">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+          <circle cx="10" cy="8" r="3.5"></circle>
+          <path d="M3.5 19.5c.6-3.6 3.1-5.5 6.500-5.500 1.500 0 2.800.4 3.900 1.100M18 14.500v6M15 17.500h6"></path>
+        </svg>
+        {labelled && <span>연락처 저장</span>}
+      </a>
+    )
+  }
   <button type="button" class="tool" data-share aria-label="공유" title="공유">
     <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
       <path d="M12 15V4M8 7.500 12 3.500l4 4M5 12.500v6A1.500 1.500 0 0 0 6.500 20h11a1.500 1.500 0 0 0 1.500-1.500v-6"></path>

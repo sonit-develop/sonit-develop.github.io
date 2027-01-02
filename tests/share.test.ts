@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest';
-import { sharePage } from '../src/lib/share';
+import { copyText, sharePage } from '../src/lib/share';
 
 const data = { title: '명함', url: 'https://x.github.io/card/' };
 const failing = (name: string) => vi.fn().mockRejectedValue(new DOMException('', name));
@@ -32,4 +32,12 @@ test('공유가 막히면 주소를 복사한다', async () => {
 test('공유와 복사가 모두 안 되면 직접 복사하게 한다', async () => {
   expect(await sharePage(data, browser())).toBe('manual');
   expect(await sharePage(data, browser(undefined, failing('NotAllowedError')))).toBe('manual');
+});
+
+test('글자를 복사하고, 막히면 실패를 알려 준다', async () => {
+  const writeText = vi.fn().mockResolvedValue(undefined);
+  expect(await copyText('a@b.kr', browser(undefined, writeText))).toBe(true);
+  expect(writeText).toHaveBeenCalledWith('a@b.kr');
+  expect(await copyText('a@b.kr', browser())).toBe(false);
+  expect(await copyText('a@b.kr', browser(undefined, failing('NotAllowedError')))).toBe(false);
 });

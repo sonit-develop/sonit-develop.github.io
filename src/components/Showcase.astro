@@ -19,9 +19,9 @@ const hasPage = (shop: Shop) => samples.some((sample) => sample.id === shop.id);
     {
       shops.map((shop, i) => (
         // 스크립트가 꺼져 있어도 첫 업종이 가운데 보인다.
-        <div class="phone" data-phone data-slot={slot(i, 0, shops.length)} inert={i !== 0}>
+        <div class="phone" data-phone data-slot={slot(i, 0, shops.length)}>
           <Image src={shopPhotos[shop.id]} alt="" widths={[260, 520, 760]} sizes="252px" loading="eager" />
-          <div class="screen">
+          <div class="screen" data-screen inert={i !== 0}>
             <span class="shop-name">샘플 {shop.label}</span>
             <strong>{shop.headline}</strong>
             {hasPage(shop) ? (
@@ -49,7 +49,7 @@ const hasPage = (shop: Shop) => samples.some((sample) => sample.id === shop.id);
 </section>
 
 <script>
-  import { slot, startShowcase } from '../lib/showcase';
+  import { sideOf, slot, startShowcase } from '../lib/showcase';
 
   const root = document.querySelector('[data-showcase]')!;
   const phones = [...root.querySelectorAll<HTMLElement>('[data-phone]')];
@@ -61,7 +61,7 @@ const hasPage = (shop: Shop) => samples.some((sample) => sample.id === shop.id);
     show(active) {
       phones.forEach((phone, i) => {
         phone.dataset.slot = String(slot(i, active, phones.length));
-        phone.inert = i !== active;
+        phone.querySelector<HTMLElement>('[data-screen]')!.inert = i !== active;
       });
       buttons.forEach((button, i) => button.setAttribute('aria-pressed', String(i === active)));
       document.body.style.setProperty('--tint', buttons[active].dataset.tint!);
@@ -70,8 +70,20 @@ const hasPage = (shop: Shop) => samples.some((sample) => sample.id === shop.id);
 
   buttons.forEach((button, i) => button.addEventListener('click', () => showcase.pick(i)));
 
-  // 누르려는 순간 다음 업종으로 넘어가지 않게 한다.
   const stage = root.querySelector<HTMLElement>('[data-stage]')!;
+
+  // 양옆을 누르면 그쪽 업종이 가운데로 온다. 빠르게 여러 번 눌러도 놓치지 않도록
+  // 움직이는 중인 화면이 아니라 누른 자리로 판단한다. 키보드로는 아래 업종 버튼을 쓴다.
+  stage.addEventListener('click', (e) => {
+    if (e.detail === 0) return; // 키보드로 누른 링크는 자리가 없다.
+    const box = stage.getBoundingClientRect();
+    const side = sideOf(e.clientX, { middle: box.left + box.width / 2, width: phones[0].offsetWidth });
+    if (side === 0) return;
+    e.preventDefault();
+    showcase.step(side);
+  });
+
+  // 누르려는 순간 다음 업종으로 넘어가지 않게 한다.
   stage.addEventListener('pointerenter', (e) => e.pointerType === 'mouse' && showcase.pause());
   stage.addEventListener('pointerleave', (e) => e.pointerType === 'mouse' && showcase.resume());
   stage.addEventListener('focusin', () => showcase.pause());
@@ -107,6 +119,11 @@ const hasPage = (shop: Shop) => samples.some((sample) => sample.id === shop.id);
   .phone[data-slot='0'] {
     z-index: 3;
   }
+  .phone[data-slot='1'],
+  .phone[data-slot='-1'] {
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
   .phone[data-slot='1'] {
     z-index: 2;
     transform: translateX(var(--spread)) scale(0.82);
@@ -119,6 +136,7 @@ const hasPage = (shop: Shop) => samples.some((sample) => sample.id === shop.id);
     z-index: 1;
     transform: scale(0.6);
     opacity: 0;
+    pointer-events: none;
   }
 
   .phone img {

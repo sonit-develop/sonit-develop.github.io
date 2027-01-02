@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { slot, startShowcase } from '../src/lib/showcase';
+import { sideOf, slot, startShowcase } from '../src/lib/showcase';
 
 beforeEach(() => void vi.useFakeTimers());
 afterEach(() => void vi.useRealTimers());
@@ -54,4 +54,30 @@ test('직접 고른 뒤나 움직임 줄이기에서는 벗어나도 다시 움�
   startShowcase({ count: 4, reduced: true, show }).resume();
   vi.advanceTimersByTime(20_000);
   expect(show.mock.calls.flat()).toEqual([0, 2, 0]);
+});
+
+test('가운데 화면의 왼쪽은 -1, 오른쪽은 1, 안쪽은 0이다', () => {
+  const center = { middle: 200, width: 100 };
+  expect([149, 150, 200, 250, 251].map((x) => sideOf(x, center))).toEqual([-1, 0, 0, 0, 1]);
+});
+
+test('앞뒤로 넘기면 끝에서 이어지고, 자동 넘김은 멈춘다', () => {
+  const show = vi.fn();
+  const showcase = startShowcase({ count: 4, reduced: false, show });
+  showcase.step(-1);
+  showcase.step(-1);
+  showcase.step(1);
+  showcase.step(1);
+  vi.advanceTimersByTime(20_000);
+  expect(show.mock.calls.flat()).toEqual([0, 3, 2, 3, 0]);
+});
+
+test('고른 업종이나 저절로 넘어간 업종에서 이어서 넘긴다', () => {
+  const show = vi.fn();
+  const showcase = startShowcase({ count: 4, reduced: false, show });
+  vi.advanceTimersByTime(3800);
+  showcase.step(1);
+  showcase.pick(0);
+  showcase.step(1);
+  expect(show.mock.calls.flat()).toEqual([0, 1, 2, 0, 1]);
 });
