@@ -1,4 +1,6 @@
 // 샘플 가게 페이지의 내용. 모두 가상의 가게입니다.
+import type { FlowKind } from '../lib/flow';
+import type { Schedule } from '../lib/schedule';
 import type { Shop } from './card';
 
 export type SampleItem = {
@@ -13,12 +15,19 @@ export type SampleItem = {
   wide?: boolean;
   /** 사진이 잘릴 때 남길 가로 위치. 왼쪽 끝이 0%, 비우면 가운데 */
   focus?: `${number}%`;
+  /** 걸리는 시간(분). 예약과 수업 신청 화면이 있는 가게는 모두 적는다 */
+  minutes?: number;
+  /** 여러 주 이어지는 수업의 기간 */
+  weeks?: number;
 };
 
 export type Sample = {
   id: Shop['id'];
   /** 풀스크린 보기 아래 가격표의 제목 */
   listTitle: string;
+  /** 예약(booking), 주문(order), 수업 신청(class) 체험 화면을 붙인다. schedule도 함께 적는다 */
+  flow?: FlowKind;
+  schedule?: Schedule;
   groups: string[];
   items: SampleItem[];
   info: { title: string; text: string }[];
@@ -48,16 +57,18 @@ export const samples: Sample[] = [
   {
     id: 'salon',
     listTitle: '전체 시술',
+    flow: 'booking',
+    schedule: { open: 10, close: 20, closed: [1] },
     groups: ['커트', '펌·염색', '케어'],
     items: [
-      { group: '커트', name: '단발 커트', text: '얼굴선에 맞춰 가볍게 다듬어요', price: 35000, photo: 'bob', wide: true, focus: '22%' },
-      { group: '커트', name: '남성 커트', text: '손질하기 쉬운 깔끔한 옆선', price: 28000, photo: 'mens-cut', focus: '35%' },
-      { group: '펌·염색', name: '굵은 웨이브 펌', text: '긴 머리에 자연스럽게 흐르는 웨이브', price: 150000, photo: 'wave' },
-      { group: '펌·염색', name: '볼륨 펌', text: '뿌리부터 살아나는 풍성한 볼륨', price: 130000, photo: 'volume-perm' },
-      { group: '펌·염색', name: '내추럴 컬', text: '타고난 곱슬을 살린 또렷한 컬', price: 140000, photo: 'natural-curl', wide: true },
-      { group: '펌·염색', name: '컬러 염색', text: '나만의 색을 상담으로 찾아요', price: 120000, photo: 'color', wide: true },
-      { group: '케어', name: '두피 케어', text: '시원하게 씻어 내는 두피 관리', price: 50000, photo: 'scalp-care', wide: true },
-      { group: '케어', name: '드라이 스타일링', text: '중요한 날을 위한 손질', price: 30000, photo: 'blow-dry' },
+      { group: '커트', name: '단발 커트', text: '얼굴선에 맞춰 가볍게 다듬어요', price: 35000, photo: 'bob', minutes: 40, wide: true, focus: '62%' },
+      { group: '커트', name: '남성 커트', text: '손질하기 쉬운 깔끔한 옆선', price: 28000, photo: 'mens-cut', minutes: 30, focus: '35%' },
+      { group: '펌·염색', name: '굵은 웨이브 펌', text: '긴 머리에 자연스럽게 흐르는 웨이브', price: 150000, photo: 'wave', minutes: 180 },
+      { group: '펌·염색', name: '볼륨 펌', text: '뿌리부터 살아나는 풍성한 볼륨', price: 130000, photo: 'volume-perm', minutes: 150 },
+      { group: '펌·염색', name: '내추럴 컬', text: '타고난 곱슬을 살린 또렷한 컬', price: 140000, photo: 'natural-curl', minutes: 120, wide: true },
+      { group: '펌·염색', name: '컬러 염색', text: '나만의 색을 상담으로 찾아요', price: 120000, photo: 'color', minutes: 120, wide: true },
+      { group: '케어', name: '두피 케어', text: '시원하게 씻어 내는 두피 관리', price: 50000, photo: 'scalp-care', minutes: 50, wide: true },
+      { group: '케어', name: '드라이 스타일링', text: '중요한 날을 위한 손질', price: 30000, photo: 'blow-dry', minutes: 30 },
     ],
     info: [
       { title: '영업시간', text: '화~일 10:00~20:00' },
@@ -67,6 +78,8 @@ export const samples: Sample[] = [
   {
     id: 'flower',
     listTitle: '전체 꽃',
+    flow: 'order',
+    schedule: { open: 9, close: 19, closed: [] },
     groups: ['꽃다발', '한 송이', '화분'],
     items: [
       { group: '꽃다발', name: '피치 꽃다발', text: '복숭앗빛 꽃과 초록 잎을 풍성하게', price: 65000, photo: 'peach-bouquet', wide: true },
@@ -87,17 +100,19 @@ export const samples: Sample[] = [
   {
     id: 'studio',
     listTitle: '전체 수업',
+    flow: 'class',
+    schedule: { open: 11, close: 21, closed: [1, 2], starts: [11, 14, 19] },
     groups: ['원데이', '정규반', '심화반'],
     items: [
-      { group: '원데이', name: '물레 체험', text: '흙을 처음 만져도 괜찮아요', price: 60000, photo: 'wheel', wide: true },
-      { group: '원데이', name: '컵 만들기', text: '매일 쓰는 나만의 컵', price: 45000, photo: 'cups' },
-      { group: '원데이', name: '접시 만들기', text: '넓게 펴서 만드는 첫 그릇', price: 45000, photo: 'plates' },
-      { group: '원데이', name: '머그 만들기', text: '손잡이까지 직접 붙여요', price: 50000, photo: 'mug', focus: '20%' },
-      { group: '정규반', name: '물레 기초반', text: '4주 동안 중심 잡기부터 차근차근', price: 200000, photo: 'wheel-basic' },
-      { group: '정규반', name: '달항아리반', text: '6주 동안 만드는 큰 항아리', price: 320000, photo: 'moon-jar', wide: true },
-      { group: '심화반', name: '화병반', text: '4주 동안 여러 모양의 병 빚기', price: 240000, photo: 'vases' },
-      { group: '심화반', name: '유약반', text: '4주 동안 색과 질감을 실험해요', price: 260000, photo: 'glaze', wide: true },
-      { group: '심화반', name: '술병과 잔 세트', text: '5주 동안 한 벌을 완성해요', price: 280000, photo: 'bottle-set' },
+      { group: '원데이', name: '물레 체험', text: '흙을 처음 만져도 괜찮아요', price: 60000, photo: 'wheel', minutes: 120, wide: true },
+      { group: '원데이', name: '컵 만들기', text: '매일 쓰는 나만의 컵', price: 45000, photo: 'cups', minutes: 120 },
+      { group: '원데이', name: '접시 만들기', text: '넓게 펴서 만드는 첫 그릇', price: 45000, photo: 'plates', minutes: 120 },
+      { group: '원데이', name: '머그 만들기', text: '손잡이까지 직접 붙여요', price: 50000, photo: 'mug', minutes: 120, focus: '20%' },
+      { group: '정규반', name: '물레 기초반', text: '4주 동안 중심 잡기부터 차근차근', price: 200000, photo: 'wheel-basic', minutes: 120, weeks: 4 },
+      { group: '정규반', name: '달항아리반', text: '6주 동안 만드는 큰 항아리', price: 320000, photo: 'moon-jar', minutes: 120, weeks: 6, wide: true },
+      { group: '심화반', name: '화병반', text: '4주 동안 여러 모양의 병 빚기', price: 240000, photo: 'vases', minutes: 120, weeks: 4 },
+      { group: '심화반', name: '유약반', text: '4주 동안 색과 질감을 실험해요', price: 260000, photo: 'glaze', minutes: 120, weeks: 4, wide: true },
+      { group: '심화반', name: '술병과 잔 세트', text: '5주 동안 한 벌을 완성해요', price: 280000, photo: 'bottle-set', minutes: 120, weeks: 5 },
     ],
     info: [
       { title: '운영시간', text: '수~일 11:00~21:00' },

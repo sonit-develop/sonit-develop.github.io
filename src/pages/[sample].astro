@@ -1,5 +1,6 @@
 ---
 import Head from '../components/Head.astro';
+import FlowDialog from '../components/sample/FlowDialog.astro';
 import FullView from '../components/sample/FullView.astro';
 import ListView from '../components/sample/ListView.astro';
 import TileView from '../components/sample/TileView.astro';
@@ -7,6 +8,7 @@ import ViewSwitch from '../components/sample/ViewSwitch.astro';
 import { card } from '../config/card';
 import { samples } from '../config/samples';
 import { contactLink } from '../lib/contact';
+import { flows } from '../lib/flow';
 import { siteUrl } from '../lib/site-url';
 
 export function getStaticPaths() {
@@ -40,7 +42,22 @@ const external = contact?.startsWith('http');
       <FullView sample={sample} />
     </main>
     {
-      contact && (
+      sample.flow && (
+        <div class="contact dock">
+          <button type="button" data-book>
+            {flows[sample.flow].action}
+          </button>
+          {contact && (
+            <a href={contact} data-contact target={external ? '_blank' : undefined} rel={external ? 'noopener' : undefined}>
+              제작 문의
+            </a>
+          )}
+        </div>
+      )
+    }
+    {sample.flow && <FlowDialog sample={sample} contact={contact} />}
+    {
+      !sample.flow && contact && (
         <a class="contact" href={contact} data-contact target={external ? '_blank' : undefined} rel={external ? 'noopener' : undefined}>
           이런 홈페이지 문의하기
         </a>
@@ -79,6 +96,17 @@ const external = contact?.startsWith('http');
   body[data-view='tile'] [data-for='tile'],
   body[data-view='full'] [data-for='full'] {
     display: block;
+  }
+  /* 상품 칸 전체를 누를 수 있게 덮는다. */
+  .book {
+    position: absolute;
+    z-index: 2;
+    inset: 0;
+    width: 100%;
+    border-radius: inherit;
+  }
+  .book:focus-visible {
+    outline-offset: -3px;
   }
   .view img {
     display: block;
@@ -156,6 +184,35 @@ const external = contact?.startsWith('http');
     color: #111;
   }
 
+  body .dock.dock {
+    gap: 4px;
+    height: 66px;
+    padding: 7px;
+    border-radius: 34px;
+    background: #111;
+    color: #fff;
+  }
+  body[data-view='full'] .dock.dock {
+    background: #332d2a;
+  }
+  .dock > * {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 52px;
+    border-radius: 26px;
+  }
+  .dock button {
+    flex: 1;
+    background: #fff;
+    color: #111;
+  }
+  .dock a {
+    padding: 0 20px;
+    font-size: 15px;
+    font-weight: 600;
+  }
+
   @media (min-width: 1024px) {
     .bar {
       height: 88px;
@@ -171,11 +228,18 @@ const external = contact?.startsWith('http');
       width: 280px;
       margin: 0;
     }
+    .dock {
+      width: 340px;
+    }
     body[data-view='list'] .contact {
       right: auto;
       left: 40px;
       background: #fff;
       color: #111;
+    }
+    body[data-view='list'] .dock.dock {
+      background: #332d2a;
+      color: #fff;
     }
     body[data-view='full'] .contact {
       position: absolute;

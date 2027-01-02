@@ -8,6 +8,6 @@ export function samplePhoto(shop: string, name: string): ImageMetadata {
   return file.default;
 }
 
-export const won = (price: number) => `${price.toLocaleString('ko-KR')}원`;
+export { won } from './won';
 
 export const focusStyle = (item: { focus?: string }) => (item.focus ? `object-position: ${item.focus} 50%` : undefined);

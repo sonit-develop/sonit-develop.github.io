@@ -13,9 +13,9 @@
 | cafe/croissant.jpg | https://images.unsplash.com/photo-1555507036-ab1f4038808a |
 | cafe/cheesecake.jpg | https://images.unsplash.com/photo-1533134242443-d4fd215305ad |
 | cafe/cookie.jpg | https://images.unsplash.com/photo-1499636136210-6f4ee915583e |
-| salon/bob.jpg | https://images.unsplash.com/photo-1562322140-8baeececf3df |
+| salon/bob.jpg | https://images.unsplash.com/photo-1647462742006-adc8b77b52d2 |
 | salon/mens-cut.jpg | https://images.unsplash.com/photo-1605497788044-5a32c7078486 |
-| salon/wave.jpg | https://images.unsplash.com/photo-1522337360788-8b13dee7a37e |
+| salon/wave.jpg | https://images.unsplash.com/photo-1560869713-bf165a9cfac1 |
 | salon/natural-curl.jpg | https://images.unsplash.com/photo-1519699047748-de8e457a634e |
 | salon/volume-perm.jpg | https://images.unsplash.com/photo-1582095133179-bfd08e2fc6b3 |
 | salon/color.jpg | https://images.unsplash.com/photo-1492106087820-71f1a00d2b11 |

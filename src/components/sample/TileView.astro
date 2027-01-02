@@ -2,6 +2,7 @@
 import { Image } from 'astro:assets';
 import type { Shop } from '../../config/card';
 import type { Sample } from '../../config/samples';
+import { flows } from '../../lib/flow';
 import { focusStyle, samplePhoto, won } from '../../lib/sample-photos';
 import SampleInfo from './SampleInfo.astro';
 
@@ -41,6 +42,7 @@ const { shop, sample } = Astro.props;
             <span>{item.text}</span>
             <strong>{won(item.price)}</strong>
           </div>
+          {sample.flow && <button type="button" class="book" data-book={sample.items.indexOf(item)} aria-label={`${item.name} ${flows[sample.flow].action}`} />}
         </li>
       ))
     }

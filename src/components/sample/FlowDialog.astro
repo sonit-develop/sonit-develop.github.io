@@ -1,0 +1,842 @@
+---
+import { getImage, Image } from 'astro:assets';
+import type { Sample } from '../../config/samples';
+import { flows, lengthLabel, wraps } from '../../lib/flow';
+import { focusStyle, samplePhoto, won } from '../../lib/sample-photos';
+
+interface Props {
+  sample: Sample;
+  contact: string | null;
+}
+const { sample, contact } = Astro.props;
+const external = contact?.startsWith('http');
+const kind = sample.flow!;
+const copy = flows[kind];
+const steps = kind === 'order' ? 4 : 3;
+
+const items = await Promise.all(
+  sample.items.map(async (item) => ({
+    name: item.name,
+    price: item.price,
+    minutes: item.minutes,
+    weeks: item.weeks,
+    photo: (await getImage({ src: samplePhoto(sample.id, item.photo), width: 900 })).src,
+    position: item.focus ? `${item.focus} 50%` : '',
+  })),
+);
+---
+
+<dialog data-flow={kind} data-items={JSON.stringify(items)} data-schedule={JSON.stringify(sample.schedule)} aria-label={copy.action}>
+  <div class="top">
+    <button type="button" data-prev aria-label="이전">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>
+    </button>
+    <div class="dots" data-dots aria-hidden="true">{Array.from({ length: steps }, () => <span />)}</div>
+    <button type="button" data-close aria-label="닫기">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+    </button>
+  </div>
+
+  <div class="step" data-step="pick" hidden>
+    <h2 tabindex="-1">{copy.pick}</h2>
+    <ul>
+      {
+        sample.items.map((item, i) => (
+          <li>
+            <button type="button" data-item-pick={i}>
+              <Image src={samplePhoto(sample.id, item.photo)} alt="" width={264} style={focusStyle(item)} />
+              <span>
+                <b>{item.name}</b>
+                <span class="text">{item.text}</span>
+                <strong>
+                  {won(item.price)} <small>{lengthLabel(item)}</small>
+                </strong>
+              </span>
+            </button>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+
+  {
+    kind === 'order' && (
+      <div class="step" data-step="options" hidden>
+        <h2 tabindex="-1">{'얼마나\n준비할까요?'}</h2>
+        <div class="chosen">
+          <img data-photo-of alt="" />
+          <p>
+            <b data-text="name" />
+            <span data-text="detail" />
+          </p>
+        </div>
+        <div class="counter" role="group" aria-label="수량">
+          <b>수량</b>
+          <button type="button" data-less aria-label="수량 줄이기">−</button>
+          <output data-count aria-live="polite" />
+          <button type="button" data-more aria-label="수량 늘리기">+</button>
+        </div>
+        <p class="part">포장</p>
+        <div class="wraps" role="group" aria-label="포장">
+          {wraps.map((wrap, i) => (
+            <button type="button" data-wrap={i} aria-pressed="false">
+              <span>
+                <b>{wrap.name}</b>
+                <span>{wrap.text}</span>
+              </span>
+              <strong>{wrap.price ? `+${won(wrap.price)}` : '무료'}</strong>
+            </button>
+          ))}
+        </div>
+      </div>
+    )
+  }
+
+  <div class="step" data-step="when" hidden>
+    <h2 tabindex="-1">{copy.when}</h2>
+    <div class="chosen">
+      <img data-photo-of alt="" />
+      <p>
+        <b data-text="label"></b>
+        <span data-text="detail"></span>
+      </p>
+    </div>
+    <p class="month"><span data-month></span><span data-first hidden> 중 첫 수업일</span></p>
+    <div class="days" data-days role="group" aria-label="날짜"></div>
+    <div data-hours-box hidden>
+      {
+        kind === 'class' ? (
+          <>
+            <p class="part">수업 시간</p>
+            <div class="hours seats" data-hours="all" role="group" aria-label="수업 시간" />
+            <div class="counter people" data-people role="group" aria-label="인원" hidden>
+              <b>인원</b>
+              <button type="button" data-less aria-label="인원 줄이기">−</button>
+              <output data-count aria-live="polite" />
+              <button type="button" data-more aria-label="인원 늘리기">+</button>
+            </div>
+          </>
+        ) : (
+          <>
+            <p class="part">오전</p>
+            <div class="hours" data-hours="am" role="group" aria-label="오전 시간" />
+            <p class="part">오후</p>
+            <div class="hours" data-hours="pm" role="group" aria-label="오후 시간" />
+          </>
+        )
+      }
+    </div>
+  </div>
+
+  <div class="step" data-step="check" hidden>
+    <h2 tabindex="-1">{copy.check}</h2>
+    <div class="ticket">
+      <img data-photo-of alt="" />
+      <div>
+        <strong><span data-text="day"></span><br /><span data-text="hour"></span></strong>
+        <p data-text="label"></p>
+      </div>
+    </div>
+    <dl data-receipt></dl>
+  </div>
+
+  <div class="step done" data-step="done" hidden>
+    <div class="tick">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"></path></svg>
+    </div>
+    <h2 tabindex="-1">{copy.done}</h2>
+    <p>{copy.doneText}</p>
+    <div class="chosen large">
+      <img data-photo-of alt="" />
+      <p>
+        <b data-text="label"></b>
+        <span data-text="day"></span> <span data-text="hour"></span>
+      </p>
+    </div>
+    {
+      contact && (
+        <a class="go" href={contact} target={external ? '_blank' : undefined} rel={external ? 'noopener' : undefined}>
+          {copy.cta}
+        </a>
+      )
+    }
+    <button type="button" class="later" data-close>샘플 더 둘러보기</button>
+  </div>
+
+  <div class="foot" data-foot hidden>
+    <p data-notice hidden>{copy.notice}</p>
+    <button type="button" class="go" data-next></button>
+  </div>
+</dialog>
+
+<script>
+  import { flows, lengthLabel, MAX_ORDER, receipt, total, unit, type FlowKind } from '../../lib/flow';
+  import { clock, dayLabel, hourLabel, isClosed, isTaken, seatsLeft, startHours, upcomingDays, weekday, type Schedule } from '../../lib/schedule';
+  import { won } from '../../lib/won';
+
+  type Item = { name: string; price: number; minutes?: number; weeks?: number; photo: string; position: string };
+
+  const dialog = document.querySelector<HTMLDialogElement>('[data-flow]');
+  if (dialog) setUp(dialog);
+
+  function setUp(dialog: HTMLDialogElement) {
+    const find = <T extends HTMLElement>(s: string) => dialog.querySelector<T>(s)!;
+    const all = <T extends HTMLElement>(s: string) => [...dialog.querySelectorAll<T>(s)];
+    const kind = dialog.dataset.flow as FlowKind;
+    const items: Item[] = JSON.parse(dialog.dataset.items!);
+    const schedule: Schedule = JSON.parse(dialog.dataset.schedule!);
+    const steps = all('[data-step]');
+    const names = steps.map((s) => s.dataset.step);
+    const next = find<HTMLButtonElement>('[data-next]');
+
+    let step = 0;
+    let first = 0;
+    let item = items[0];
+    let count = 1;
+    let wrap = 0;
+    let day: Date | undefined;
+    let hour: number | undefined;
+
+    const at = (name: string) => names[step] === name;
+    const press = (buttons: HTMLElement[], active?: HTMLElement) =>
+      buttons.forEach((b) => b.setAttribute('aria-pressed', String(b === active)));
+    /** 공방은 고른 시간에 남은 자리까지만 신청할 수 있다. */
+    const most = () => (kind === 'order' ? MAX_ORDER : day && hour !== undefined ? seatsLeft(day, hour) : 1);
+
+    function choice(label: string, name: string, disabled: boolean) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = label;
+      button.disabled = disabled;
+      button.setAttribute('aria-label', name);
+      button.setAttribute('aria-pressed', 'false');
+      return button;
+    }
+
+    function drawDays() {
+      const days = upcomingDays(new Date());
+      const months = [...new Set(days.map((d) => `${d.getMonth() + 1}월`))];
+      find('[data-month]').textContent = months.join(' ~ ');
+      find('[data-first]').hidden = !item.weeks;
+      const buttons = days.map((d) => {
+        const closed = isClosed(schedule, d);
+        const button = choice(weekday(d), dayLabel(d) + (closed ? ' 휴무' : ''), closed);
+        const number = document.createElement('b');
+        number.textContent = String(d.getDate());
+        button.append(number, closed ? '휴무' : '');
+        button.addEventListener('click', () => {
+          day = d;
+          hour = undefined;
+          count = kind === 'class' ? 1 : count;
+          press(buttons, button);
+          drawHours();
+          draw();
+        });
+        return button;
+      });
+      find('[data-days]').replaceChildren(...buttons);
+    }
+
+    function drawHours() {
+      find('[data-hours-box]').hidden = !day;
+      if (!day) return;
+      const date = day;
+      const buttons = startHours(schedule, item.minutes).map((h) => {
+        const seats = seatsLeft(date, h);
+        const full = kind === 'class' ? seats === 0 : kind === 'booking' && isTaken(date, h);
+        const state = full ? ' 마감' : kind === 'class' ? ` ${seats}자리 남음` : '';
+        const button = choice(kind === 'class' ? hourLabel(h) : clock(h), hourLabel(h) + state, full);
+        if (kind === 'class') {
+          const small = document.createElement('small');
+          small.textContent = state.trim();
+          button.append(small);
+        }
+        button.dataset.hour = String(h);
+        button.addEventListener('click', () => {
+          hour = h;
+          count = kind === 'class' ? Math.min(count, seats) : count;
+          press(buttons, button);
+          draw();
+          find('[data-people]')?.scrollIntoView({ block: 'nearest' });
+        });
+        return button;
+      });
+      for (const box of all('[data-hours]')) {
+        const part = box.dataset.hours;
+        box.replaceChildren(...buttons.filter((b) => part === 'all' || (Number(b.dataset.hour) < 12) === (part === 'am')));
+      }
+    }
+
+    /** 고른 내용을 화면에 옮긴다. */
+    function draw() {
+      const many = kind === 'booking' ? '' : ` ${count}${unit(kind)}`;
+      const length = lengthLabel(item);
+      const texts: Record<string, string> = {
+        name: item.name,
+        label: item.name + (kind === 'class' && hour === undefined ? '' : many),
+        detail: at('when') && kind === 'order' ? won(total(kind, item, { count, wrap })) : won(item.price) + (length && ` · ${length}`),
+        day: day ? dayLabel(day) : '',
+        hour: hour === undefined ? '' : hourLabel(hour),
+      };
+      all('[data-text]').forEach((el) => (el.textContent = texts[el.dataset.text!]));
+
+      all('[data-count]').forEach((el) => (el.textContent = `${count}${unit(kind)}`));
+      all<HTMLButtonElement>('[data-less]').forEach((b) => (b.disabled = count <= 1));
+      all<HTMLButtonElement>('[data-more]').forEach((b) => (b.disabled = count >= most()));
+      const people = find('[data-people]');
+      if (people) people.hidden = hour === undefined;
+      const options = all('[data-wrap]');
+      press(options, options[wrap]);
+
+      if (day && at('check')) {
+        const rows = receipt(kind, item, { count, wrap, day }).map(([name, value]) => {
+          const row = document.createElement('div');
+          const dt = document.createElement('dt');
+          const dd = document.createElement('dd');
+          dt.textContent = name;
+          dd.textContent = value;
+          row.append(dt, dd);
+          return row;
+        });
+        find('[data-receipt]').replaceChildren(...rows);
+      }
+
+      find('[data-foot]').hidden = at('pick') || at('done');
+      find('[data-notice]').hidden = !at('check');
+      next.disabled = at('when') && hour === undefined;
+      if (at('options')) next.textContent = `${won(total(kind, item, { count, wrap }))} · 날짜 고르기`;
+      else if (at('check')) next.textContent = flows[kind].submit;
+      else if (!day) next.textContent = '날짜를 골라주세요';
+      else if (hour === undefined) next.textContent = '시간을 골라주세요';
+      else next.textContent = `${dayLabel(day)} ${hourLabel(hour)}${kind === 'class' ? many : ''} 선택`;
+    }
+
+    function go(to: number) {
+      step = to;
+      steps.forEach((s, i) => (s.hidden = i !== step));
+      all('[data-dots] span').forEach((dot, i) => dot.classList.toggle('on', i === step));
+      find('[data-dots]').style.visibility = at('done') ? 'hidden' : '';
+      find('[data-prev]').style.visibility = at('done') || step === first ? 'hidden' : '';
+      if (!at('pick')) {
+        all<HTMLImageElement>('[data-photo-of]').forEach((img) => {
+          img.src = item.photo;
+          img.style.objectPosition = item.position;
+        });
+      }
+      draw();
+      steps[step].scrollTop = 0;
+      steps[step].querySelector('h2')!.focus({ preventScroll: true });
+    }
+
+    /** 상품이 바뀌면 시간과 자리가 달라지므로 처음부터 새로 고른다. */
+    function choose(index: number) {
+      item = items[index];
+      count = 1;
+      wrap = 0;
+      day = undefined;
+      hour = undefined;
+      drawDays();
+      drawHours();
+    }
+
+    function open(index?: number) {
+      first = index === undefined ? 0 : 1;
+      if (index !== undefined) choose(index);
+      dialog.showModal();
+      go(first);
+    }
+
+    document.querySelectorAll<HTMLButtonElement>('[data-book]').forEach((button) =>
+      button.addEventListener('click', () => {
+        if (button.dataset.book) return open(Number(button.dataset.book));
+        // 풀스크린 보기에서는 지금 보고 있는 상품을 바로 고른다.
+        const shown = [...document.querySelectorAll('[data-pick]')].findIndex((p) => p.getAttribute('aria-pressed') === 'true');
+        open(document.body.dataset.view === 'full' ? shown : undefined);
+      }),
+    );
+    all('[data-item-pick]').forEach((button) =>
+      button.addEventListener('click', () => {
+        choose(Number(button.dataset.itemPick));
+        go(1);
+      }),
+    );
+    const change = (by: number) => () => {
+      count = Math.min(Math.max(count + by, 1), most());
+      draw();
+    };
+    all('[data-less]').forEach((button) => button.addEventListener('click', change(-1)));
+    all('[data-more]').forEach((button) => button.addEventListener('click', change(1)));
+    all('[data-wrap]').forEach((button) =>
+      button.addEventListener('click', () => {
+        wrap = Number(button.dataset.wrap);
+        draw();
+      }),
+    );
+    next.addEventListener('click', () => go(step + 1));
+    find('[data-prev]').addEventListener('click', () => go(step - 1));
+    all('[data-close]').forEach((button) => button.addEventListener('click', () => dialog.close()));
+    dialog.addEventListener('click', (e) => e.target === dialog && dialog.close());
+  }
+</script>
+
+<style>
+  dialog {
+    position: fixed;
+    inset: auto 0 0;
+    width: 100%;
+    max-width: 560px;
+    height: min(92dvh, 760px);
+    max-height: none;
+    margin: 0 auto;
+    border: 0;
+    border-radius: 32px 32px 0 0;
+    background: #f4f4f5;
+    color: #111;
+    overflow: hidden;
+  }
+  dialog[open] {
+    display: flex;
+    flex-direction: column;
+    animation: rise 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  dialog::backdrop {
+    background: #0009;
+  }
+  :global(html:has(dialog[open])) {
+    overflow: hidden;
+  }
+  @keyframes rise {
+    from {
+      transform: translateY(100%);
+    }
+  }
+  @keyframes step-in {
+    from {
+      opacity: 0;
+      transform: translateX(18px);
+    }
+  }
+  @keyframes pop {
+    from {
+      transform: scale(0);
+    }
+  }
+
+  img {
+    display: block;
+    object-fit: cover;
+  }
+  svg {
+    width: 22px;
+    height: 22px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .top {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 12px 4px;
+  }
+  .top button {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 22px;
+    background: #fff;
+  }
+  .dots {
+    display: flex;
+    gap: 6px;
+  }
+  .dots span {
+    width: 8px;
+    height: 8px;
+    border-radius: 4px;
+    background: #bbb;
+    transition: 0.35s;
+  }
+  .dots .on {
+    width: 26px;
+    background: #111;
+  }
+
+  .step {
+    flex: 1;
+    min-height: 0;
+    padding: 8px 16px 20px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+    animation: step-in 0.35s;
+  }
+  .step[hidden] {
+    display: none;
+  }
+  h2 {
+    margin: 6px 4px 16px;
+    font-size: 27px;
+    line-height: 1.35;
+    letter-spacing: -0.03em;
+    outline: 0;
+    white-space: pre-line;
+  }
+
+  ul {
+    display: grid;
+    gap: 10px;
+  }
+  li button {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    width: 100%;
+    padding: 10px;
+    border-radius: 24px;
+    background: #fff;
+    text-align: left;
+  }
+  li img {
+    flex: none;
+    width: 88px;
+    height: 88px;
+    border-radius: 16px;
+  }
+  li b {
+    display: block;
+    font-size: 17px;
+  }
+  .text {
+    display: block;
+    color: #444;
+    font-size: 14.5px;
+    line-height: 1.4;
+  }
+  li strong {
+    display: block;
+    margin-top: 4px;
+  }
+  small {
+    margin-left: 4px;
+    color: #444;
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  .chosen {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 22px;
+    padding: 8px;
+    border-radius: 20px;
+    background: #fff;
+    font-size: 14.5px;
+    text-align: left;
+  }
+  .chosen img {
+    flex: none;
+    width: 54px;
+    height: 54px;
+    border-radius: 13px;
+  }
+  .chosen b {
+    display: block;
+    font-size: 16px;
+  }
+  .chosen.large {
+    margin: 26px 0 14px;
+    padding: 10px;
+    border-radius: 24px;
+  }
+  .large img {
+    width: 74px;
+    height: 74px;
+    border-radius: 16px;
+  }
+
+  .month {
+    margin: 0 4px 10px;
+    font-weight: 700;
+  }
+  .days {
+    display: flex;
+    gap: 8px;
+    margin: 0 -16px;
+    padding: 3px 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .days :global(button) {
+    flex: none;
+    width: 58px;
+    height: 82px;
+    border-radius: 22px;
+    background: #fff;
+    font-size: 14px;
+    line-height: 1.35;
+  }
+  .days :global(b) {
+    display: block;
+    font-size: 21px;
+  }
+  .part {
+    margin: 22px 4px 10px;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .hours {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+  .hours :global(button) {
+    height: 48px;
+    border-radius: 24px;
+    background: #fff;
+    font-weight: 600;
+  }
+  .days :global(button:disabled),
+  .hours :global(button:disabled) {
+    background: none;
+    color: #6b6b70;
+    cursor: default;
+  }
+  .hours :global(button:disabled) {
+    font-weight: 500;
+    text-decoration: line-through;
+  }
+  .days :global([aria-pressed='true']),
+  .hours :global([aria-pressed='true']) {
+    background: #111;
+    color: #fff;
+  }
+
+  .seats {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .seats :global(button) {
+    height: 68px;
+    line-height: 1.35;
+  }
+  .seats :global(small) {
+    /* 시간에 그은 취소선이 이어지지 않게 한다. */
+    display: inline-block;
+    width: 100%;
+    margin: 0;
+    font-size: 13.5px;
+    font-weight: 500;
+  }
+
+  .counter {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 9px 9px 20px;
+    border-radius: 32px;
+    background: #fff;
+  }
+  .counter b {
+    flex: 1;
+  }
+  .counter button {
+    width: 46px;
+    height: 46px;
+    border-radius: 23px;
+    background: #111;
+    color: #fff;
+    font-size: 24px;
+    line-height: 1;
+  }
+  .counter button:disabled {
+    background: #e6e6e9;
+    color: #6b6b70;
+    cursor: default;
+  }
+  .counter output {
+    min-width: 52px;
+    font-weight: 700;
+    text-align: center;
+  }
+  .people {
+    margin-top: 20px;
+  }
+  .people[hidden] {
+    display: none;
+  }
+
+  .wraps {
+    display: grid;
+    gap: 8px;
+  }
+  .wraps button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 13px 20px;
+    border-radius: 24px;
+    background: #fff;
+    text-align: left;
+  }
+  .wraps b {
+    display: block;
+  }
+  .wraps span span {
+    font-size: 14.5px;
+  }
+  .wraps strong {
+    flex: none;
+  }
+  .wraps [aria-pressed='true'] {
+    background: #111;
+    color: #fff;
+  }
+
+  .ticket {
+    position: relative;
+    height: clamp(170px, 30dvh, 300px);
+    border-radius: 30px;
+    overflow: hidden;
+    color: #fff;
+  }
+  .ticket img {
+    width: 100%;
+    height: 100%;
+  }
+  .ticket::after {
+    content: '';
+    position: absolute;
+    inset: 25% 0 0;
+    background: linear-gradient(transparent, #000d);
+  }
+  .ticket div {
+    position: absolute;
+    z-index: 1;
+    right: 22px;
+    bottom: 20px;
+    left: 22px;
+  }
+  .ticket strong {
+    display: block;
+    font-size: 36px;
+    line-height: 1.18;
+    letter-spacing: -0.035em;
+  }
+  .ticket p {
+    margin-top: 8px;
+    font-weight: 600;
+  }
+  dl {
+    margin-top: 14px;
+    padding: 6px 20px;
+    border-radius: 24px;
+    background: #fff;
+  }
+  dl :global(div) {
+    display: flex;
+    justify-content: space-between;
+    padding: 12px 0;
+  }
+  dl :global(div + div) {
+    border-top: 1px solid #0000001a;
+  }
+  dl :global(dd) {
+    font-weight: 600;
+  }
+
+  .foot {
+    flex: none;
+    padding: 10px 14px calc(14px + env(safe-area-inset-bottom));
+  }
+  .foot p {
+    margin: 0 6px 10px;
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .go {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 60px;
+    padding: 8px 20px;
+    border-radius: 30px;
+    background: #111;
+    color: #fff;
+    font-size: 17px;
+    font-weight: 700;
+    text-align: center;
+  }
+  .go:disabled {
+    background: #cfcfd4;
+    color: #4a4a50;
+    cursor: default;
+  }
+
+  .done {
+    text-align: center;
+  }
+  .tick {
+    display: grid;
+    place-items: center;
+    width: 84px;
+    height: 84px;
+    margin: 34px auto 22px;
+    border-radius: 42px;
+    background: #111;
+    color: #fff;
+    animation: pop 0.5s 0.1s cubic-bezier(0.3, 1.6, 0.5, 1) backwards;
+  }
+  .tick svg {
+    width: 38px;
+    height: 38px;
+  }
+  .done h2 {
+    font-size: 31px;
+    line-height: 1.25;
+  }
+  .later {
+    width: 100%;
+    height: 52px;
+    margin-top: 6px;
+    font-weight: 600;
+  }
+
+  @media (min-width: 1024px) {
+    dialog {
+      inset: 16px 16px 16px auto;
+      width: 480px;
+      height: auto;
+      margin: 0;
+      border-radius: 32px;
+    }
+    @keyframes rise {
+      from {
+        transform: translateX(110%);
+      }
+    }
+    .days {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      margin: 0;
+      padding: 0;
+    }
+    .days :global(button) {
+      width: auto;
+      height: 72px;
+      border-radius: 20px;
+      line-height: 1.25;
+    }
+    .days :global(b) {
+      font-size: 19px;
+    }
+  }
+</style>

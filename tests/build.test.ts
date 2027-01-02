@@ -96,10 +96,31 @@ test('샘플 페이지에 세 가지 보기, 모든 메뉴, 샘플 안내가 있
     expect(page).toContain(`>${s.listTitle}</h2>`);
     // 사진의 중심을 정한 항목은 리스트, 타일, 풀스크린 큰 사진과 작은 사진에 모두 적용된다.
     const focused = s.items.filter((item) => item.focus).length;
-    expect(page.match(/object-position:\s*\d+%/g) ?? []).toHaveLength(focused * 4);
+    expect(page.match(/object-position:\s*\d+%/g) ?? []).toHaveLength(focused * (s.flow ? 5 : 4));
     expect(page).toContain('href="/card/"');
     expect(page.includes('data-contact')).toBe(contactLink(card) !== null);
     expect(page).toContain(`rel="canonical" href="https://x.github.io/card/${s.id}/"`);
     expect(page).not.toMatch(/(src|srcset)="[^"]*https?:\/\//);
+  }
+});
+
+test('예약, 주문, 신청 화면은 체험용임을 알리고 개인정보를 입력받지 않는다', () => {
+  expect(Object.fromEntries(samples.map((s) => [s.id, s.flow]))).toEqual({ cafe: undefined, salon: 'booking', flower: 'order', studio: 'class' });
+  const words = { booking: ['예약하기', '실제로 예약되지 않으며'], order: ['주문하기', '실제로 주문되거나 결제되지 않으며'], class: ['수업 신청', '실제로 신청되지 않으며'] };
+  for (const s of samples) {
+    const page = decode(readFileSync(`${out}/${s.id}/index.html`, 'utf8'));
+    if (!s.flow) {
+      expect(page).not.toContain('<dialog');
+      continue;
+    }
+    const [action, notice] = words[s.flow];
+    expect(card.shops.find((shop) => shop.id === s.id)!.button).toBe(action);
+    const dialog = page.match(/<dialog[\s\S]*?<\/dialog>/)![0];
+    expect(dialog).toContain(`${notice}, 고른 내용은 저장되지 않습니다`);
+    expect(dialog).not.toMatch(/<(input|textarea|form)/);
+    for (const item of s.items) {
+      if (s.flow !== 'order') expect(item.minutes, item.name).toBeGreaterThan(0);
+      expect(page.match(new RegExp(`aria-label="${item.name} ${action}"`, 'g')), item.name).toHaveLength(2);
+    }
   }
 });
