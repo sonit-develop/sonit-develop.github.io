@@ -14,3 +14,7 @@ test('샘플마다 명함의 업종, 메뉴 종류, 사진이 맞게 연결된�
     }
   }
 });
+
+test('명함의 모든 업종에 샘플 페이지가 있다', () => {
+  expect(samples.map((s) => s.id).sort()).toEqual(card.shops.map((shop) => shop.id).sort());
+});

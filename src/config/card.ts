@@ -46,8 +46,8 @@ export const card: Card = {
   // 가상의 가게로 만든 샘플입니다.
   shops: [
     { id: 'cafe', label: '카페', headline: '천천히,\n한 잔', button: '메뉴 보기', tint: '#d9e0d6' },
-    { id: 'salon', label: '미용실', headline: '나다운\n머리', button: '예약하기', tint: '#dddee1' },
-    { id: 'flower', label: '꽃집', headline: '오늘의\n꽃', button: '주문하기', tint: '#ead9da' },
-    { id: 'studio', label: '공방', headline: '흙으로\n빚는 시간', button: '수업 신청', tint: '#cfd0d6' },
+    { id: 'salon', label: '미용실', headline: '나다운\n머리', button: '시술 보기', tint: '#dddee1' },
+    { id: 'flower', label: '꽃집', headline: '오늘의\n꽃', button: '꽃 보기', tint: '#ead9da' },
+    { id: 'studio', label: '공방', headline: '흙으로\n빚는 시간', button: '수업 보기', tint: '#cfd0d6' },
   ],
 };

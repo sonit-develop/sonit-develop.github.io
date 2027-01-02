@@ -93,6 +93,10 @@ test('샘플 페이지에 세 가지 보기, 모든 메뉴, 샘플 안내가 있
       expect(part).toContain('가상의 가게로 만든 샘플 화면입니다');
     }
     expect(page).toContain('눌러서 다른 스타일 보기');
+    expect(page).toContain(`>${s.listTitle}</h2>`);
+    // 사진의 중심을 정한 항목은 리스트, 타일, 풀스크린 큰 사진과 작은 사진에 모두 적용된다.
+    const focused = s.items.filter((item) => item.focus).length;
+    expect(page.match(/object-position:\s*\d+%/g) ?? []).toHaveLength(focused * 4);
     expect(page).toContain('href="/card/"');
     expect(page.includes('data-contact')).toBe(contactLink(card) !== null);
     expect(page).toContain(`rel="canonical" href="https://x.github.io/card/${s.id}/"`);

@@ -2,7 +2,7 @@
 import { Image } from 'astro:assets';
 import type { Shop } from '../../config/card';
 import type { Sample } from '../../config/samples';
-import { samplePhoto, won } from '../../lib/sample-photos';
+import { focusStyle, samplePhoto, won } from '../../lib/sample-photos';
 import SampleInfo from './SampleInfo.astro';
 
 interface Props {
@@ -32,6 +32,7 @@ const { shop, sample } = Astro.props;
           <Image
             src={samplePhoto(sample.id, item.photo)}
             alt=""
+            style={focusStyle(item)}
             widths={[400, 800, 1200]}
             sizes={item.wide ? '(min-width: 1024px) 50vw, 100vw' : '(min-width: 1024px) 25vw, 50vw'}
           />

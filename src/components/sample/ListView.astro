@@ -3,7 +3,7 @@ import { Image } from 'astro:assets';
 import { shopPhotos } from '../../assets/shops';
 import type { Shop } from '../../config/card';
 import type { Sample } from '../../config/samples';
-import { samplePhoto, won } from '../../lib/sample-photos';
+import { focusStyle, samplePhoto, won } from '../../lib/sample-photos';
 import SampleInfo from './SampleInfo.astro';
 
 interface Props {
@@ -42,7 +42,7 @@ const { shop, sample } = Astro.props;
               .filter((item) => item.group === group)
               .map((item) => (
                 <li>
-                  <Image src={samplePhoto(sample.id, item.photo)} alt="" width={176} height={176} fit="cover" />
+                  <Image src={samplePhoto(sample.id, item.photo)} alt="" width={264} style={focusStyle(item)} />
                   <div>
                     <b>{item.name}</b>
                     <span>{item.text}</span>

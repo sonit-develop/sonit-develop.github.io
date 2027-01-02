@@ -11,10 +11,14 @@ export type SampleItem = {
   photo: string;
   /** 타일 보기에서 두 칸을 차지한다 */
   wide?: boolean;
+  /** 사진이 잘릴 때 남길 가로 위치. 왼쪽 끝이 0%, 비우면 가운데 */
+  focus?: `${number}%`;
 };
 
 export type Sample = {
   id: Shop['id'];
+  /** 풀스크린 보기 아래 가격표의 제목 */
+  listTitle: string;
   groups: string[];
   items: SampleItem[];
   info: { title: string; text: string }[];
@@ -23,11 +27,12 @@ export type Sample = {
 export const samples: Sample[] = [
   {
     id: 'cafe',
+    listTitle: '전체 메뉴',
     groups: ['커피', '음료', '디저트'],
     items: [
       { group: '커피', name: '카페라떼', text: '고소한 원두와 부드러운 우유', price: 5000, photo: 'latte', wide: true },
       { group: '커피', name: '브루잉 커피', text: '주문 후 한 잔씩 천천히 내려요', price: 5500, photo: 'brewed' },
-      { group: '커피', name: '콜드브루', text: '밤새 우려 깔끔하고 진한 맛', price: 5500, photo: 'coldbrew' },
+      { group: '커피', name: '콜드브루', text: '밤새 우려 깔끔하고 진한 맛', price: 5500, photo: 'coldbrew', focus: '30%' },
       { group: '커피', name: '아이스 라떼', text: '얼음 위에 진하게 내린 에스프레소', price: 5500, photo: 'iced-latte' },
       { group: '음료', name: '라임 아이스티', text: '상큼한 라임을 더한 홍차', price: 6000, photo: 'lime-tea' },
       { group: '음료', name: '밀크티', text: '쿠키와 잘 어울리는 따뜻한 홍차', price: 6000, photo: 'milk-tea', wide: true },
@@ -38,6 +43,65 @@ export const samples: Sample[] = [
     info: [
       { title: '영업시간', text: '매일 10:00~20:00' },
       { title: '오시는 길', text: '샘플동 1층, 지하철역 3분' },
+    ],
+  },
+  {
+    id: 'salon',
+    listTitle: '전체 시술',
+    groups: ['커트', '펌·염색', '케어'],
+    items: [
+      { group: '커트', name: '단발 커트', text: '얼굴선에 맞춰 가볍게 다듬어요', price: 35000, photo: 'bob', wide: true, focus: '22%' },
+      { group: '커트', name: '남성 커트', text: '손질하기 쉬운 깔끔한 옆선', price: 28000, photo: 'mens-cut', focus: '35%' },
+      { group: '펌·염색', name: '굵은 웨이브 펌', text: '긴 머리에 자연스럽게 흐르는 웨이브', price: 150000, photo: 'wave' },
+      { group: '펌·염색', name: '볼륨 펌', text: '뿌리부터 살아나는 풍성한 볼륨', price: 130000, photo: 'volume-perm' },
+      { group: '펌·염색', name: '내추럴 컬', text: '타고난 곱슬을 살린 또렷한 컬', price: 140000, photo: 'natural-curl', wide: true },
+      { group: '펌·염색', name: '컬러 염색', text: '나만의 색을 상담으로 찾아요', price: 120000, photo: 'color', wide: true },
+      { group: '케어', name: '두피 케어', text: '시원하게 씻어 내는 두피 관리', price: 50000, photo: 'scalp-care', wide: true },
+      { group: '케어', name: '드라이 스타일링', text: '중요한 날을 위한 손질', price: 30000, photo: 'blow-dry' },
+    ],
+    info: [
+      { title: '영업시간', text: '화~일 10:00~20:00' },
+      { title: '오시는 길', text: '샘플동 2층, 버스정류장 앞' },
+    ],
+  },
+  {
+    id: 'flower',
+    listTitle: '전체 꽃',
+    groups: ['꽃다발', '한 송이', '화분'],
+    items: [
+      { group: '꽃다발', name: '피치 꽃다발', text: '복숭앗빛 꽃과 초록 잎을 풍성하게', price: 65000, photo: 'peach-bouquet', wide: true },
+      { group: '꽃다발', name: '튤립 꽃다발', text: '봄을 그대로 묶은 분홍 튤립', price: 45000, photo: 'tulip-bouquet' },
+      { group: '꽃다발', name: '오렌지 꽃다발', text: '눈에 띄는 선명한 색', price: 55000, photo: 'orange-bouquet' },
+      { group: '꽃다발', name: '크라프트 꽃다발', text: '해바라기와 들꽃을 종이로 감싸요', price: 39000, photo: 'kraft-bouquet' },
+      { group: '한 송이', name: '장미 한 송이', text: '가볍게 마음을 전할 때', price: 7000, photo: 'one-rose' },
+      { group: '한 송이', name: '튤립 한 송이', text: '책상 위에 두는 작은 봄', price: 6000, photo: 'one-tulip', wide: true },
+      { group: '화분', name: '다육 화분', text: '물을 자주 주지 않아도 잘 자라요', price: 18000, photo: 'succulent' },
+      { group: '화분', name: '산세베리아', text: '어디에 두어도 어울리는 초록', price: 35000, photo: 'snake-plant', wide: true },
+      { group: '화분', name: '미니 선인장', text: '손바닥만 한 작은 화분', price: 12000, photo: 'cactus' },
+    ],
+    info: [
+      { title: '영업시간', text: '매일 09:00~19:00' },
+      { title: '오시는 길', text: '샘플동 1층, 시장 입구 옆' },
+    ],
+  },
+  {
+    id: 'studio',
+    listTitle: '전체 수업',
+    groups: ['원데이', '정규반', '심화반'],
+    items: [
+      { group: '원데이', name: '물레 체험', text: '흙을 처음 만져도 괜찮아요', price: 60000, photo: 'wheel', wide: true },
+      { group: '원데이', name: '컵 만들기', text: '매일 쓰는 나만의 컵', price: 45000, photo: 'cups' },
+      { group: '원데이', name: '접시 만들기', text: '넓게 펴서 만드는 첫 그릇', price: 45000, photo: 'plates' },
+      { group: '원데이', name: '머그 만들기', text: '손잡이까지 직접 붙여요', price: 50000, photo: 'mug', focus: '20%' },
+      { group: '정규반', name: '물레 기초반', text: '4주 동안 중심 잡기부터 차근차근', price: 200000, photo: 'wheel-basic' },
+      { group: '정규반', name: '달항아리반', text: '6주 동안 만드는 큰 항아리', price: 320000, photo: 'moon-jar', wide: true },
+      { group: '심화반', name: '화병반', text: '4주 동안 여러 모양의 병 빚기', price: 240000, photo: 'vases' },
+      { group: '심화반', name: '유약반', text: '4주 동안 색과 질감을 실험해요', price: 260000, photo: 'glaze', wide: true },
+      { group: '심화반', name: '술병과 잔 세트', text: '5주 동안 한 벌을 완성해요', price: 280000, photo: 'bottle-set' },
+    ],
+    info: [
+      { title: '운영시간', text: '수~일 11:00~21:00' },
+      { title: '오시는 길', text: '샘플동 지하 1층, 공원 맞은편' },
     ],
   },
 ];

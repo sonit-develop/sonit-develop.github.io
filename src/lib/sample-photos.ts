@@ -9,3 +9,5 @@ export function samplePhoto(shop: string, name: string): ImageMetadata {
 }
 
 export const won = (price: number) => `${price.toLocaleString('ko-KR')}원`;
+
+export const focusStyle = (item: { focus?: string }) => (item.focus ? `object-position: ${item.focus} 50%` : undefined);
