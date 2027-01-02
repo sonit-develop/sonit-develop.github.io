@@ -1,5 +1,6 @@
 // 샘플 가게 페이지의 내용. 모두 가상의 가게입니다.
 import type { FlowKind } from '../lib/flow';
+import type { CohortPlan } from '../lib/cohort';
 import type { Schedule } from '../lib/schedule';
 import type { Shop } from './card';
 
@@ -19,12 +20,16 @@ export type SampleItem = {
   minutes?: number;
   /** 여러 주 이어지는 수업의 기간 */
   weeks?: number;
+  /** 여러 주 수업의 기수. 먼저 보여 줄 기수부터 적는다 */
+  cohorts?: CohortPlan[];
 };
 
 export type Sample = {
   id: Shop['id'];
   /** 풀스크린 보기 아래 가격표의 제목 */
   listTitle: string;
+  /** 리스트 보기에서 종류 아래에 붙이는 안내 */
+  groupNotes?: Record<string, string>;
   /** 예약(booking), 주문(order), 수업 신청(class) 체험 화면을 붙인다. schedule도 함께 적는다 */
   flow?: FlowKind;
   schedule?: Schedule;
@@ -102,17 +107,51 @@ export const samples: Sample[] = [
     listTitle: '전체 수업',
     flow: 'class',
     schedule: { open: 11, close: 21, closed: [1, 2], starts: [11, 14, 19] },
-    groups: ['원데이', '정규반', '심화반'],
+    groups: ['정규반', '심화반', '원데이'],
+    groupNotes: {
+      정규반: '기수마다 접수기간에 신청해요',
+      심화반: '기수마다 접수기간에 신청해요',
+      원데이: '원하는 날짜를 골라 신청해요',
+    },
     items: [
+      {
+        group: '정규반', name: '물레 기초반', text: '중심 잡기부터 차근차근', price: 200000, photo: 'wheel-basic', minutes: 120, weeks: 4,
+        cohorts: [
+          { no: 7, weekday: 3, hour: 19, from: -9, to: 8, start: 11, seats: 8, taken: 5 },
+          { no: 8, weekday: 6, hour: 14, from: -9, to: 8, start: 11, seats: 8, taken: 8, waiting: 2 },
+          { no: 9, weekday: 3, hour: 19, from: 22, to: 36, start: 40, seats: 8, taken: 0 },
+        ],
+      },
+      {
+        group: '정규반', name: '달항아리반', text: '천천히 쌓아 올리는 큰 항아리', price: 320000, photo: 'moon-jar', minutes: 120, weeks: 6, wide: true,
+        cohorts: [
+          { no: 4, weekday: 4, hour: 14, from: -6, to: 2, start: 5, seats: 6, taken: 5 },
+          { no: 5, weekday: 0, hour: 11, from: 34, to: 48, start: 52, seats: 6, taken: 0 },
+        ],
+      },
+      {
+        group: '심화반', name: '화병반', text: '여러 모양의 병 빚기', price: 240000, photo: 'vases', minutes: 120, weeks: 4,
+        cohorts: [
+          { no: 4, weekday: 5, hour: 19, from: 12, to: 26, start: 30, seats: 6, taken: 0 },
+          { no: 3, weekday: 5, hour: 19, from: -30, to: -12, start: -9, seats: 6, taken: 6 },
+        ],
+      },
+      {
+        group: '심화반', name: '유약반', text: '색과 질감을 실험해요', price: 260000, photo: 'glaze', minutes: 120, weeks: 4, wide: true,
+        cohorts: [
+          { no: 2, weekday: 0, hour: 14, from: -4, to: 10, start: 13, seats: 6, taken: 2 },
+        ],
+      },
+      {
+        group: '심화반', name: '술병과 잔 세트', text: '한 벌을 차근히 완성해요', price: 280000, photo: 'bottle-set', minutes: 120, weeks: 5,
+        cohorts: [
+          { no: 2, weekday: 4, hour: 19, from: -10, to: 5, start: 8, seats: 6, taken: 6, waiting: 1 },
+        ],
+      },
       { group: '원데이', name: '물레 체험', text: '흙을 처음 만져도 괜찮아요', price: 60000, photo: 'wheel', minutes: 120, wide: true },
       { group: '원데이', name: '컵 만들기', text: '매일 쓰는 나만의 컵', price: 45000, photo: 'cups', minutes: 120 },
       { group: '원데이', name: '접시 만들기', text: '넓게 펴서 만드는 첫 그릇', price: 45000, photo: 'plates', minutes: 120 },
       { group: '원데이', name: '머그 만들기', text: '손잡이까지 직접 붙여요', price: 50000, photo: 'mug', minutes: 120, focus: '20%' },
-      { group: '정규반', name: '물레 기초반', text: '4주 동안 중심 잡기부터 차근차근', price: 200000, photo: 'wheel-basic', minutes: 120, weeks: 4 },
-      { group: '정규반', name: '달항아리반', text: '6주 동안 만드는 큰 항아리', price: 320000, photo: 'moon-jar', minutes: 120, weeks: 6, wide: true },
-      { group: '심화반', name: '화병반', text: '4주 동안 여러 모양의 병 빚기', price: 240000, photo: 'vases', minutes: 120, weeks: 4 },
-      { group: '심화반', name: '유약반', text: '4주 동안 색과 질감을 실험해요', price: 260000, photo: 'glaze', minutes: 120, weeks: 4, wide: true },
-      { group: '심화반', name: '술병과 잔 세트', text: '5주 동안 한 벌을 완성해요', price: 280000, photo: 'bottle-set', minutes: 120, weeks: 5 },
     ],
     info: [
       { title: '운영시간', text: '수~일 11:00~21:00' },

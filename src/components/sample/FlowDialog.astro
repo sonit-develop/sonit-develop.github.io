@@ -3,6 +3,7 @@ import { getImage, Image } from 'astro:assets';
 import type { Sample } from '../../config/samples';
 import { flows, lengthLabel, wraps } from '../../lib/flow';
 import { focusStyle, samplePhoto, won } from '../../lib/sample-photos';
+import Status from './Status.astro';
 
 interface Props {
   sample: Sample;
@@ -20,6 +21,7 @@ const items = await Promise.all(
     price: item.price,
     minutes: item.minutes,
     weeks: item.weeks,
+    cohorts: item.cohorts,
     photo: (await getImage({ src: samplePhoto(sample.id, item.photo), width: 900 })).src,
     position: item.focus ? `${item.focus} 50%` : '',
   })),
@@ -51,6 +53,7 @@ const items = await Promise.all(
                 <strong>
                   {won(item.price)} <small>{lengthLabel(item)}</small>
                 </strong>
+                <Status item={item} index={i} />
               </span>
             </button>
           </li>
@@ -101,7 +104,7 @@ const items = await Promise.all(
         <span data-text="detail"></span>
       </p>
     </div>
-    <p class="month"><span data-month></span><span data-first hidden> 중 첫 수업일</span></p>
+    <p class="month" data-month></p>
     <div class="days" data-days role="group" aria-label="날짜"></div>
     <div data-hours-box hidden>
       {
@@ -128,8 +131,41 @@ const items = await Promise.all(
     </div>
   </div>
 
+  {
+    kind === 'class' && (
+      <div class="step" data-step="cohort" hidden>
+        <h2 tabindex="-1">몇 기로 함께할까요?</h2>
+        <div class="chosen">
+          <img data-photo-of alt="" />
+          <p>
+            <b data-text="name" />
+            <span data-text="detail" />
+          </p>
+        </div>
+        <div class="cohorts" data-cohorts />
+        <template data-cohort-card>
+          <article class="cohort">
+            <div class="head">
+              <b data-c="no" />
+              <span class="badge" data-c="state" />
+              <small data-c="due" />
+            </div>
+            <h3 data-c="period" />
+            <p class="time" data-c="time" />
+            <div class="people-row">
+              <div class="seat-dots" data-c="dots" aria-hidden="true" />
+              <b data-c="count" />
+            </div>
+            <p class="apply" data-c="apply" />
+            <button type="button" class="go" data-c="go" />
+          </article>
+        </template>
+      </div>
+    )
+  }
+
   <div class="step" data-step="check" hidden>
-    <h2 tabindex="-1">{copy.check}</h2>
+    <h2 tabindex="-1" data-text="ask">{copy.check}</h2>
     <div class="ticket">
       <img data-photo-of alt="" />
       <div>
@@ -137,6 +173,7 @@ const items = await Promise.all(
         <p data-text="label"></p>
       </div>
     </div>
+    <div class="weeks" data-weeks hidden></div>
     <dl data-receipt></dl>
   </div>
 
@@ -150,8 +187,15 @@ const items = await Promise.all(
       <img data-photo-of alt="" />
       <p>
         <b data-text="label"></b>
-        <span data-text="day"></span> <span data-text="hour"></span>
+        <span data-text="when"></span>
       </p>
+    </div>
+    <div class="mine" data-mine hidden>
+      <div class="people-row">
+        <div class="seat-dots" data-mine-dots aria-hidden="true"></div>
+        <b data-mine-count></b>
+      </div>
+      <p data-mine-text></p>
     </div>
     {
       contact && (
@@ -170,11 +214,12 @@ const items = await Promise.all(
 </dialog>
 
 <script>
+  import { canApply, cohortReceipt, cohorts, dueLabel, periodLabel, shortDay, statusLabel, timeLabel, weekDates, type Cohort, type CohortPlan } from '../../lib/cohort';
   import { flows, lengthLabel, MAX_ORDER, receipt, total, unit, type FlowKind } from '../../lib/flow';
   import { clock, dayLabel, hourLabel, isClosed, isTaken, seatsLeft, startHours, upcomingDays, weekday, type Schedule } from '../../lib/schedule';
   import { won } from '../../lib/won';
 
-  type Item = { name: string; price: number; minutes?: number; weeks?: number; photo: string; position: string };
+  type Item = { name: string; price: number; minutes?: number; weeks?: number; cohorts?: CohortPlan[]; photo: string; position: string };
 
   const dialog = document.querySelector<HTMLDialogElement>('[data-flow]');
   if (dialog) setUp(dialog);
@@ -186,8 +231,10 @@ const items = await Promise.all(
     const items: Item[] = JSON.parse(dialog.dataset.items!);
     const schedule: Schedule = JSON.parse(dialog.dataset.schedule!);
     const steps = all('[data-step]');
-    const names = steps.map((s) => s.dataset.step);
     const next = find<HTMLButtonElement>('[data-next]');
+
+    /** 여러 주 수업은 날짜 대신 기수를 고른다. */
+    const pathOf = (item: Item) => ['pick', ...(kind === 'order' ? ['options'] : []), item.cohorts ? 'cohort' : 'when', 'check', 'done'];
 
     let step = 0;
     let first = 0;
@@ -196,8 +243,9 @@ const items = await Promise.all(
     let wrap = 0;
     let day: Date | undefined;
     let hour: number | undefined;
+    let cohort: Cohort | undefined;
 
-    const at = (name: string) => names[step] === name;
+    const at = (name: string) => pathOf(item)[step] === name;
     const press = (buttons: HTMLElement[], active?: HTMLElement) =>
       buttons.forEach((b) => b.setAttribute('aria-pressed', String(b === active)));
     /** 공방은 고른 시간에 남은 자리까지만 신청할 수 있다. */
@@ -217,7 +265,6 @@ const items = await Promise.all(
       const days = upcomingDays(new Date());
       const months = [...new Set(days.map((d) => `${d.getMonth() + 1}월`))];
       find('[data-month]').textContent = months.join(' ~ ');
-      find('[data-first]').hidden = !item.weeks;
       const buttons = days.map((d) => {
         const closed = isClosed(schedule, d);
         const button = choice(weekday(d), dayLabel(d) + (closed ? ' 휴무' : ''), closed);
@@ -267,6 +314,74 @@ const items = await Promise.all(
       }
     }
 
+    function drawDots(box: HTMLElement, { seats, taken }: Cohort, mine = false) {
+      const dots = Array.from({ length: seats }, (_, i) => {
+        const dot = document.createElement('i');
+        if (i < taken) dot.className = 'taken';
+        else if (mine && i === taken) dot.className = 'me';
+        return dot;
+      });
+      box.replaceChildren(...dots);
+    }
+
+    function drawCohorts() {
+      const list = find('[data-cohorts]');
+      if (!list || !item.cohorts) return;
+      const cards = cohorts(item.cohorts, item.weeks!, new Date()).map((c) => {
+        const card = find<HTMLTemplateElement & HTMLElement>('[data-cohort-card]').content.firstElementChild!.cloneNode(true) as HTMLElement;
+        const part = (name: string) => card.querySelector<HTMLElement>(`[data-c="${name}"]`)!;
+        card.dataset.state = c.state;
+        part('no').textContent = `${c.no}기`;
+        part('state').dataset.state = c.state;
+        part('state').textContent = statusLabel[c.state];
+        part('due').textContent = dueLabel(c);
+        part('period').textContent = periodLabel(c.start, c.last);
+        part('time').textContent = `${timeLabel(c)}, ${item.minutes! / 60}시간씩 ${item.weeks}번`;
+        drawDots(part('dots'), c);
+        part('count').textContent = `신청 ${c.taken}명 / 정원 ${c.seats}명`;
+        part('apply').textContent = `접수기간 ${periodLabel(c.from, c.to)}${c.state === 'wait' ? ` · 대기 ${c.waiting}명` : ''}`;
+
+        const button = part('go') as HTMLButtonElement;
+        if (c.state === 'end') button.remove();
+        button.disabled = !canApply(c);
+        button.textContent = c.state === 'next' ? `${shortDay(c.from)}부터 신청할 수 있어요` : c.state === 'wait' ? '대기 신청' : '수업 신청';
+        button.setAttribute('aria-label', `${c.no}기 ${button.textContent}`);
+        button.addEventListener('click', () => {
+          cohort = c;
+          go(step + 1);
+        });
+        return card;
+      });
+      list.replaceChildren(...cards);
+    }
+
+    function drawWeeks() {
+      const box = find('[data-weeks]');
+      box.hidden = !cohort;
+      if (!cohort) return;
+      box.replaceChildren(
+        ...weekDates(cohort, item.weeks!).map((d, i) => {
+          const week = document.createElement('span');
+          const date = document.createElement('b');
+          date.textContent = `${d.getMonth() + 1}/${d.getDate()}`;
+          week.append(`${i + 1}주`, date);
+          return week;
+        }),
+      );
+    }
+
+    /** 완료 화면에서 내 자리나 대기 순서를 보여 준다. */
+    function drawMine() {
+      find('[data-mine]').hidden = !cohort;
+      if (!cohort) return;
+      const wait = cohort.state === 'wait';
+      drawDots(find('[data-mine-dots]'), cohort, !wait);
+      find('[data-mine-count]').textContent = `${cohort.taken + (wait ? 0 : 1)} / ${cohort.seats}명`;
+      find('[data-mine-text]').textContent = wait
+        ? `대기 ${cohort.waiting + 1}번째예요. 자리가 나면 차례대로 알려드려요`
+        : `정원 ${cohort.seats}명 중 ${cohort.taken + 1}번째 자리예요`;
+    }
+
     /** 고른 내용을 화면에 옮긴다. */
     function draw() {
       const many = kind === 'booking' ? '' : ` ${count}${unit(kind)}`;
@@ -277,7 +392,16 @@ const items = await Promise.all(
         detail: at('when') && kind === 'order' ? won(total(kind, item, { count, wrap })) : won(item.price) + (length && ` · ${length}`),
         day: day ? dayLabel(day) : '',
         hour: hour === undefined ? '' : hourLabel(hour),
+        when: day && hour !== undefined ? `${dayLabel(day)} ${hourLabel(hour)}` : '',
+        ask: flows[kind].check,
       };
+      if (cohort) {
+        texts.label = `${item.name} ${cohort.no}기`;
+        texts.day = shortDay(cohort.start);
+        texts.hour = '개강';
+        texts.when = periodLabel(cohort.start, cohort.last);
+        if (cohort.state === 'wait') texts.ask = '대기로 신청할까요?';
+      }
       all('[data-text]').forEach((el) => (el.textContent = texts[el.dataset.text!]));
 
       all('[data-count]').forEach((el) => (el.textContent = `${count}${unit(kind)}`));
@@ -288,8 +412,11 @@ const items = await Promise.all(
       const options = all('[data-wrap]');
       press(options, options[wrap]);
 
-      if (day && at('check')) {
-        const rows = receipt(kind, item, { count, wrap, day }).map(([name, value]) => {
+      drawWeeks();
+      drawMine();
+      if (at('check')) {
+        const lines = cohort ? cohortReceipt(cohort, item.price) : receipt(kind, item, { count, wrap });
+        const rows = lines.map(([name, value]) => {
           const row = document.createElement('div');
           const dt = document.createElement('dt');
           const dd = document.createElement('dd');
@@ -301,11 +428,11 @@ const items = await Promise.all(
         find('[data-receipt]').replaceChildren(...rows);
       }
 
-      find('[data-foot]').hidden = at('pick') || at('done');
+      find('[data-foot]').hidden = at('pick') || at('cohort') || at('done');
       find('[data-notice]').hidden = !at('check');
       next.disabled = at('when') && hour === undefined;
       if (at('options')) next.textContent = `${won(total(kind, item, { count, wrap }))} · 날짜 고르기`;
-      else if (at('check')) next.textContent = flows[kind].submit;
+      else if (at('check')) next.textContent = cohort?.state === 'wait' ? '대기 신청하기' : flows[kind].submit;
       else if (!day) next.textContent = '날짜를 골라주세요';
       else if (hour === undefined) next.textContent = '시간을 골라주세요';
       else next.textContent = `${dayLabel(day)} ${hourLabel(hour)}${kind === 'class' ? many : ''} 선택`;
@@ -313,7 +440,8 @@ const items = await Promise.all(
 
     function go(to: number) {
       step = to;
-      steps.forEach((s, i) => (s.hidden = i !== step));
+      const current = steps.find((s) => at(s.dataset.step!))!;
+      steps.forEach((s) => (s.hidden = s !== current));
       all('[data-dots] span').forEach((dot, i) => dot.classList.toggle('on', i === step));
       find('[data-dots]').style.visibility = at('done') ? 'hidden' : '';
       find('[data-prev]').style.visibility = at('done') || step === first ? 'hidden' : '';
@@ -324,8 +452,8 @@ const items = await Promise.all(
         });
       }
       draw();
-      steps[step].scrollTop = 0;
-      steps[step].querySelector('h2')!.focus({ preventScroll: true });
+      current.scrollTop = 0;
+      current.querySelector('h2')!.focus({ preventScroll: true });
     }
 
     /** 상품이 바뀌면 시간과 자리가 달라지므로 처음부터 새로 고른다. */
@@ -335,8 +463,10 @@ const items = await Promise.all(
       wrap = 0;
       day = undefined;
       hour = undefined;
+      cohort = undefined;
       drawDays();
       drawHours();
+      drawCohorts();
     }
 
     function open(index?: number) {
@@ -373,7 +503,10 @@ const items = await Promise.all(
       }),
     );
     next.addEventListener('click', () => go(step + 1));
-    find('[data-prev]').addEventListener('click', () => go(step - 1));
+    find('[data-prev]').addEventListener('click', () => {
+      if (at('check')) cohort = undefined;
+      go(step - 1);
+    });
     all('[data-close]').forEach((button) => button.addEventListener('click', () => dialog.close()));
     dialog.addEventListener('click', (e) => e.target === dialog && dialog.close());
   }
@@ -669,6 +802,124 @@ const items = await Promise.all(
   }
   .people[hidden] {
     display: none;
+  }
+
+  .cohorts {
+    display: grid;
+    gap: 12px;
+    margin-top: -8px;
+  }
+  .cohort {
+    padding: 18px;
+    border-radius: 28px;
+    background: #fff;
+  }
+  .cohort[data-state='end'] {
+    background: #ffffff80;
+  }
+  .head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .head small {
+    margin-left: auto;
+    color: inherit;
+    font-size: 14.5px;
+    font-weight: 600;
+  }
+  .cohort[data-state='soon'] .head small {
+    color: #a8421c;
+  }
+  h3 {
+    margin: 12px 0 2px;
+    font-size: 23px;
+    line-height: 1.3;
+    letter-spacing: -0.03em;
+  }
+  .time {
+    font-size: 15.5px;
+    font-weight: 600;
+  }
+  .people-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 14px 0 4px;
+  }
+  .people-row b {
+    flex: none;
+    font-size: 15.5px;
+  }
+  .seat-dots {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 4px;
+  }
+  .seat-dots :global(i) {
+    flex: 1;
+    max-width: 24px;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: #e3e4e8;
+  }
+  .seat-dots :global(.taken) {
+    background: #111;
+  }
+  .seat-dots :global(.me) {
+    background: #a8421c;
+    animation: pop 0.5s 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) backwards;
+  }
+  .apply {
+    font-size: 14.5px;
+  }
+  .cohort .go {
+    min-height: 52px;
+    margin-top: 14px;
+    font-size: 16px;
+  }
+  .cohort[data-state='wait'] .go {
+    background: #fff;
+    color: #111;
+    box-shadow: inset 0 0 0 2px #111;
+  }
+  .weeks {
+    display: flex;
+    gap: 6px;
+    margin-top: 12px;
+  }
+  .weeks[hidden],
+  .mine[hidden] {
+    display: none;
+  }
+  .weeks :global(span) {
+    flex: 1;
+    padding: 8px 0;
+    border-radius: 18px;
+    background: #fff;
+    font-size: 13.5px;
+    line-height: 1.35;
+    text-align: center;
+  }
+  .weeks :global(b) {
+    display: block;
+    font-size: 15.5px;
+    letter-spacing: -0.02em;
+  }
+  .weeks:not([hidden]) + dl :global(div) {
+    padding: 9px 0;
+  }
+  .ticket:has(+ .weeks:not([hidden])) {
+    height: clamp(150px, 22dvh, 240px);
+  }
+  .ticket:has(+ .weeks:not([hidden]))::after {
+    inset: 0;
+    background: linear-gradient(#0005, #000d);
+  }
+  .mine {
+    margin: 0 6px 16px;
+    font-size: 14.5px;
   }
 
   .wraps {

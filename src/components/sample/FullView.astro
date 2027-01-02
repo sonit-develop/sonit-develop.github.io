@@ -3,6 +3,7 @@ import { Image } from 'astro:assets';
 import type { Sample } from '../../config/samples';
 import { focusStyle, samplePhoto, won } from '../../lib/sample-photos';
 import SampleInfo from './SampleInfo.astro';
+import Status from './Status.astro';
 
 interface Props {
   sample: Sample;
@@ -35,6 +36,7 @@ const { items } = sample;
               <h1>{item.name}</h1>
               <span>{item.text}</span>
               <strong>{won(item.price)}</strong>
+              <Status item={item} index={i} photo />
             </div>
           ))
         }

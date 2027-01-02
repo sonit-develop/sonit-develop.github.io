@@ -22,9 +22,11 @@ export function minutesLabel(minutes: number): string {
   return ['약', hours && `${hours}시간`, rest && `${rest}분`].filter(Boolean).join(' ');
 }
 
+export const addDays = (day: Date, count: number) => new Date(day.getFullYear(), day.getMonth(), day.getDate() + count);
+
 /** 내일부터 이어지는 날짜 */
 export function upcomingDays(today: Date, count = 14): Date[] {
-  return Array.from({ length: count }, (_, i) => new Date(today.getFullYear(), today.getMonth(), today.getDate() + i + 1));
+  return Array.from({ length: count }, (_, i) => addDays(today, i + 1));
 }
 
 export const isClosed = (schedule: Schedule, day: Date) => schedule.closed.includes(day.getDay());
@@ -40,7 +42,3 @@ export const isTaken = (day: Date, hour: number) => (day.getDate() * 3 + hour * 
 
 /** 수업에 남은 자리. 0이면 마감 */
 export const seatsLeft = (day: Date, hour: number) => (day.getDate() * 5 + hour * 3) % (CLASS_SIZE + 1);
-
-/** 매주 이어지는 수업의 마지막 날 */
-export const lastDay = (first: Date, weeks: number) =>
-  new Date(first.getFullYear(), first.getMonth(), first.getDate() + (weeks - 1) * 7);

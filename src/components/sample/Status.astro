@@ -1,0 +1,54 @@
+---
+// 기수로 신청하는 수업의 접수 상태. 방문한 날에 따라 달라져 브라우저에서 채운다.
+import type { SampleItem } from '../../config/samples';
+
+interface Props {
+  item: SampleItem;
+  index: number;
+  photo?: boolean;
+}
+const { item, index, photo } = Astro.props;
+---
+
+{
+  item.cohorts && (
+    <span class:list={['status', { photo }]} data-status={index} data-plan={JSON.stringify(item.cohorts[0])}>
+      <span class="badge" data-badge />
+      <span><span data-summary /><span class="seats" data-seats /></span>
+    </span>
+  )
+}
+
+<script>
+  import { cohorts, statusLabel, summary } from '../../lib/cohort';
+
+  document.querySelectorAll<HTMLElement>('[data-status]').forEach((status) => {
+    const [cohort] = cohorts([JSON.parse(status.dataset.plan!)], 1, new Date());
+    const badge = status.querySelector<HTMLElement>('[data-badge]')!;
+    badge.dataset.state = cohort.state;
+    badge.textContent = statusLabel[cohort.state];
+    const [when, seats] = summary(cohort).split(', ');
+    status.querySelector('[data-summary]')!.textContent = when;
+    status.querySelector('[data-seats]')!.textContent = seats ? `, ${seats}` : '';
+  });
+</script>
+
+<style>
+  .status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    min-height: 24px;
+    margin-top: 7px;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.5;
+  }
+  .photo .badge[data-state='open'],
+  .photo .badge[data-state='wait'] {
+    background: #fff;
+    color: #111;
+    box-shadow: none;
+  }
+</style>

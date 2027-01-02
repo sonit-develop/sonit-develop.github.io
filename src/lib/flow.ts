@@ -1,5 +1,5 @@
 // 샘플 가게의 예약, 주문, 수업 신청 화면에서 쓰는 문구와 계산
-import { dayLabel, lastDay, minutesLabel, weekday } from './schedule';
+import { minutesLabel } from './schedule';
 import { won } from './won';
 
 export type FlowKind = 'booking' | 'order' | 'class';
@@ -50,7 +50,7 @@ export const wraps = [
 export const MAX_ORDER = 10;
 
 type Priced = { price: number; minutes?: number; weeks?: number };
-type Choice = { count: number; wrap: number; day: Date };
+type Choice = { count: number; wrap: number };
 
 export const unit = (kind: FlowKind) => (kind === 'class' ? '명' : '개');
 
@@ -59,7 +59,7 @@ export function lengthLabel({ minutes, weeks }: Pick<Priced, 'minutes' | 'weeks'
   return minutes ? minutesLabel(minutes) : '';
 }
 
-export const total = (kind: FlowKind, item: Priced, { count, wrap }: Pick<Choice, 'count' | 'wrap'>) =>
+export const total = (kind: FlowKind, item: Priced, { count, wrap }: Choice) =>
   (item.price + (kind === 'order' ? wraps[wrap].price : 0)) * count;
 
 /** 확인 화면에 보여 줄 줄. [이름, 내용] */
@@ -72,8 +72,5 @@ export function receipt(kind: FlowKind, item: Priced, choice: Choice): [string, 
     const wrap = wraps[choice.wrap];
     return [['주문자', person], ['꽃', times(item.price)], [wrap.name, wrap.price ? times(wrap.price) : '무료'], ['합계', sum]];
   }
-  const period: [string, string] = item.weeks
-    ? ['수업 기간', `매주 ${weekday(choice.day)}요일, ${dayLabel(lastDay(choice.day, item.weeks)).split(' (')[0]}까지`]
-    : ['수업 시간', lengthLabel(item)];
-  return [['신청자', person], period, ['수강료', times(item.price)], ['합계', sum]];
+  return [['신청자', person], ['수업 시간', lengthLabel(item)], ['수강료', times(item.price)], ['합계', sum]];
 }

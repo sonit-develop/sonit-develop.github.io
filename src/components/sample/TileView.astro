@@ -5,6 +5,7 @@ import type { Sample } from '../../config/samples';
 import { flows } from '../../lib/flow';
 import { focusStyle, samplePhoto, won } from '../../lib/sample-photos';
 import SampleInfo from './SampleInfo.astro';
+import Status from './Status.astro';
 
 interface Props {
   shop: Shop;
@@ -41,6 +42,7 @@ const { shop, sample } = Astro.props;
             <b>{item.name}</b>
             <span>{item.text}</span>
             <strong>{won(item.price)}</strong>
+            <Status item={item} index={sample.items.indexOf(item)} photo />
           </div>
           {sample.flow && <button type="button" class="book" data-book={sample.items.indexOf(item)} aria-label={`${item.name} ${flows[sample.flow].action}`} />}
         </li>
@@ -112,6 +114,14 @@ const { shop, sample } = Astro.props;
     inset: 35% 0 0;
     background: linear-gradient(transparent, #000000d9);
   }
+  /* 접수 상태까지 적힌 타일은 글이 높이 올라와 그늘을 더 넓게 깐다. */
+  li:has(:global(.status))::after {
+    inset: 0;
+    background: linear-gradient(transparent 12%, #000000b3 58%, #000000e6);
+  }
+  li.wide:has(:global(.status))::after {
+    inset: 25% 0 0;
+  }
   li div {
     position: absolute;
     z-index: 1;
@@ -137,6 +147,12 @@ const { shop, sample } = Astro.props;
   li strong {
     font-size: 15px;
     font-weight: 600;
+  }
+
+  @media (max-width: 1023px) {
+    li:not(.wide) :global(.seats) {
+      display: none;
+    }
   }
 
   @media (min-width: 1024px) {

@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { samples } from '../src/config/samples';
-import { dayLabel, hourLabel, isClosed, isTaken, lastDay, minutesLabel, seatsLeft, startHours, upcomingDays } from '../src/lib/schedule';
+import { dayLabel, hourLabel, isClosed, isTaken, minutesLabel, seatsLeft, startHours, upcomingDays } from '../src/lib/schedule';
 
 const scheduleOf = (id: string) => samples.find((s) => s.id === id)!.schedule!;
 const salon = scheduleOf('salon');
@@ -63,9 +63,4 @@ test('공방 수업은 날마다 들을 수 있는 시간이 남고, 한 반은 
     expect(Math.max(...seats)).toBeLessThanOrEqual(6);
     expect(Math.min(...seats)).toBeGreaterThanOrEqual(0);
   }
-});
-
-test('여러 주 수업의 마지막 날은 같은 요일이다', () => {
-  expect(dayLabel(lastDay(new Date(2027, 0, 6), 4))).toBe('1월 27일 (수)');
-  expect(dayLabel(lastDay(new Date(2027, 0, 30), 6))).toBe('3월 6일 (토)');
 });

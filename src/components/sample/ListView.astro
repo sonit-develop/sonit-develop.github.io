@@ -3,9 +3,10 @@ import { Image } from 'astro:assets';
 import { shopPhotos } from '../../assets/shops';
 import type { Shop } from '../../config/card';
 import type { Sample } from '../../config/samples';
-import { flows } from '../../lib/flow';
+import { flows, lengthLabel } from '../../lib/flow';
 import { focusStyle, samplePhoto, won } from '../../lib/sample-photos';
 import SampleInfo from './SampleInfo.astro';
+import Status from './Status.astro';
 
 interface Props {
   shop: Shop;
@@ -38,6 +39,7 @@ const { shop, sample } = Astro.props;
       sample.groups.map((group) => (
         <section data-group>
           <h2>{group}</h2>
+          {sample.groupNotes && <p class="note">{sample.groupNotes[group]}</p>}
           <ul>
             {sample.items
               .filter((item) => item.group === group)
@@ -47,7 +49,11 @@ const { shop, sample } = Astro.props;
                   <div>
                     <b>{item.name}</b>
                     <span>{item.text}</span>
-                    <strong>{won(item.price)}</strong>
+                    <strong>
+                      {won(item.price)}
+                      {sample.flow === 'class' && <small>{lengthLabel(item)}</small>}
+                    </strong>
+                    <Status item={item} index={sample.items.indexOf(item)} />
                   </div>
                   {sample.flow && <button type="button" class="book" data-book={sample.items.indexOf(item)} aria-label={`${item.name} ${flows[sample.flow].action}`} />}
                 </li>
@@ -156,6 +162,16 @@ const { shop, sample } = Astro.props;
   li strong {
     display: block;
     margin-top: 4px;
+  }
+  li small {
+    margin-left: 4px;
+    color: #444;
+    font-size: 14px;
+    font-weight: 500;
+  }
+  .note {
+    margin: -8px 4px 12px;
+    font-size: 15px;
   }
 
   @media (min-width: 1024px) {

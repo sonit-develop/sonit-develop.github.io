@@ -124,3 +124,11 @@ test('예약, 주문, 신청 화면은 체험용임을 알리고 개인정보를
     }
   }
 });
+
+test('기수로 신청하는 수업은 세 가지 보기와 고르기 화면에 접수 상태 자리가 있다', () => {
+  const page = decode(readFileSync(`${out}/studio/index.html`, 'utf8'));
+  samples.find((s) => s.id === 'studio')!.items.forEach((item, i) => {
+    const count = page.match(new RegExp(`data-status="${i}"`, 'g'))?.length ?? 0;
+    expect(count, item.name).toBe(item.cohorts ? 4 : 0);
+  });
+});
